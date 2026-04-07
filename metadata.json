@@ -1,5 +1,5 @@
 {
-  "name": "Sandeza",
-  "description": "A unified workflow and automation platform for ITSM, ITOM, and enterprise service delivery.",
+  "name": "Enterprise App Engine",
+  "description": "A white-labeled enterprise platform for ITSM, HRSD, CSM, and custom application development with a built-in Flow Designer.",
   "requestFramePermissions": []
 }

@@ -1,8 +1,8 @@
-import { Incident, TableSchema, User, CI, HRCase, CSMCase, Risk, SecurityIncident, Problem, ChangeRequest } from './types';
+import { Incident, TableSchema, User, CI, HRCase, CSMCase, Risk, SecurityIncident, Problem, ChangeRequest, CatalogItem, ServiceRequest } from './types';
 
 export const USERS: User[] = [
   { id: '1', name: 'Admin User', email: 'admin@sandeza.com', role: 'Admin', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Admin' },
-  { id: '2', name: 'John Tech', email: 'john.tech@sandeza.com', role: 'Technician', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=John' },
+  { id: '2', name: 'John Tech', email: 'john.tech@sandeza.com', role: 'User', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=John' },
   { id: '3', name: 'Sarah Manager', email: 'sarah.m@sandeza.com', role: 'Manager', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Sarah' },
 ];
 
@@ -229,4 +229,17 @@ export const INITIAL_REQUIREMENTS: any[] = [
     sys_created_on: '2026-03-10T16:00:00Z',
     sys_updated_on: '2026-04-05T08:00:00Z'
   }
+];
+
+export const INITIAL_CATALOG_ITEMS: CatalogItem[] = [
+  { id: '1', name: 'MacBook Pro 16"', description: 'High-performance laptop for developers and designers.', category: 'Hardware', price: 2499, icon: 'Laptop', delivery_time: '3-5 business days' },
+  { id: '2', name: 'Microsoft 365 License', description: 'Standard productivity suite for business use.', category: 'Software', price: 12.50, icon: 'FileText', delivery_time: 'Immediate' },
+  { id: '3', name: 'VPN Access', description: 'Secure remote access to the corporate network.', category: 'Access', icon: 'Shield', delivery_time: '1 business day' },
+  { id: '4', name: 'Desk Setup Ergonomics', description: 'Professional assessment and equipment for home office.', category: 'Services', price: 150, icon: 'Monitor', delivery_time: '5-7 business days' },
+  { id: '5', name: 'Request Something Else', description: 'Need something not in the catalog? Use this to request a custom item or service.', category: 'General', icon: 'Plus', delivery_time: 'Varies' },
+];
+
+export const INITIAL_SERVICE_REQUESTS: ServiceRequest[] = [
+  { id: '1', number: 'REQ0001', opened_by: 'Admin User', requested_for: 'John Tech', short_description: 'New MacBook Pro Request', description: 'Need a new laptop for development.', priority: 'Medium', state: 'Submitted', item_id: '1', sys_created_on: '2024-03-25T10:00:00Z', sys_updated_on: '2024-03-25T10:00:00Z' },
+  { id: '2', number: 'REQ0002', opened_by: 'Sarah Manager', requested_for: 'Sarah Manager', short_description: 'VPN Access for Sarah', description: 'Requesting VPN access for remote work.', priority: 'Low', state: 'Fulfillment', item_id: '3', sys_created_on: '2024-03-26T11:00:00Z', sys_updated_on: '2024-03-26T11:00:00Z' },
 ];

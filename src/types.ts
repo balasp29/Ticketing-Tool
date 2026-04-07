@@ -5,8 +5,35 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  role: string;
+  role: 'Admin' | 'User' | 'Manager';
   avatar?: string;
+  password?: string;
+  mfaEnabled?: boolean;
+  mfaSecret?: string;
+  mfaType?: 'TOTP' | 'Email' | 'SMS';
+  lastPasswordReset?: string;
+  ssoEnabled?: boolean;
+  ssoProvider?: 'AzureAD' | 'Okta' | 'PingID' | 'Google' | 'OnPremAD';
+}
+
+export interface SSOConfig {
+  id: string;
+  provider: 'AzureAD' | 'Okta' | 'PingID' | 'Google' | 'OnPremAD';
+  enabled: boolean;
+  clientId?: string;
+  clientSecret?: string;
+  tenantId?: string;
+  issuerUrl?: string;
+  adServer?: string;
+  adDomain?: string;
+}
+
+export interface MFAConfig {
+  id: string;
+  userId: string;
+  type: 'TOTP' | 'Email' | 'SMS';
+  active: boolean;
+  lastUsed?: string;
 }
 
 export interface TableField {
@@ -141,6 +168,30 @@ export interface ChangeRequest {
   assignment_group?: string;
   assigned_to?: string;
   sys_created_on: string;
+}
+
+export interface CatalogItem {
+  id: string;
+  name: string;
+  description: string;
+  category: 'Hardware' | 'Software' | 'Access' | 'Services' | 'General';
+  price?: number;
+  icon: string;
+  delivery_time?: string;
+}
+
+export interface ServiceRequest {
+  id: string;
+  number: string;
+  opened_by: string;
+  requested_for: string;
+  short_description: string;
+  description: string;
+  priority: Priority;
+  state: 'Draft' | 'Submitted' | 'Approval' | 'Fulfillment' | 'Closed';
+  item_id: string;
+  sys_created_on: string;
+  sys_updated_on: string;
 }
 
 export interface WorkflowStep {

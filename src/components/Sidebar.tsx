@@ -10,6 +10,8 @@ import {
   HelpCircle,
   ChevronRight,
   ChevronLeft,
+  ChevronDown,
+  ChevronUp,
   LogOut,
   UsersRound,
   Headphones,
@@ -22,7 +24,11 @@ import {
   Shield,
   Zap,
   Pin,
-  PinOff
+  PinOff,
+  ShoppingCart,
+  ClipboardList,
+  Globe,
+  Plus
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -33,26 +39,31 @@ interface SidebarProps {
   setIsCollapsed: (collapsed: boolean) => void;
   isPinned: boolean;
   setIsPinned: (pinned: boolean) => void;
+  userRole?: string;
   onHoverChange?: (isHovered: boolean) => void;
+  onLogout?: () => void;
 }
 
 const menuItems = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, category: 'Core' },
-  { id: 'incidents', label: 'ITSM (Incidents)', icon: Ticket, category: 'Service' },
-  { id: 'problems', label: 'Problem Management', icon: AlertTriangle, category: 'Service' },
-  { id: 'changes', label: 'Change Management', icon: RefreshCw, category: 'Service' },
-  { id: 'schedule', label: 'Change Schedule', icon: Calendar, category: 'Service' },
-  { id: 'cmdb', label: 'ITOM (CMDB)', icon: Database, category: 'Infrastructure' },
-  { id: 'hrsd', label: 'HR Service Delivery', icon: UsersRound, category: 'Business' },
-  { id: 'hr_schedule', label: 'HR Schedule', icon: Calendar, category: 'Business' },
-  { id: 'csm', label: 'Customer Service', icon: Headphones, category: 'Business' },
-  { id: 'csm_schedule', label: 'Support Schedule', icon: Calendar, category: 'Business' },
-  { id: 'grc', label: 'GRC', icon: Scale, category: 'Governance' },
-  { id: 'secops', label: 'Security Ops', icon: ShieldCheck, category: 'Governance' },
-  { id: 'appengine', label: 'App Engine', icon: Cpu, category: 'Platform' },
-  { id: 'workflows', label: 'Workflows', icon: Workflow, category: 'Platform' },
-  { id: 'users', label: 'Users & Roles', icon: Users, category: 'Platform' },
-  { id: 'settings', label: 'Settings', icon: Settings, category: 'Platform' },
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, category: 'Core', roles: ['Admin', 'Manager', 'Developer'] },
+  { id: 'portal', label: 'User Portal', icon: Globe, category: 'Core', roles: ['Admin', 'ITIL', 'Manager', 'User', 'HR Manager', 'Security Admin', 'Developer', 'Auditor'] },
+  { id: 'incidents', label: 'ITSM (Incidents)', icon: Ticket, category: 'Service', roles: ['Admin', 'ITIL', 'Manager', 'User'] },
+  { id: 'catalog', label: 'Service Catalog', icon: ShoppingCart, category: 'Service', roles: ['Admin', 'ITIL', 'Manager', 'User'] },
+  { id: 'requests', label: 'Request Management', icon: ClipboardList, category: 'Service', roles: ['Admin', 'ITIL', 'Manager', 'User'] },
+  { id: 'problems', label: 'Problem Management', icon: AlertTriangle, category: 'Service', roles: ['Admin', 'ITIL', 'Manager'] },
+  { id: 'changes', label: 'Change Management', icon: RefreshCw, category: 'Service', roles: ['Admin', 'ITIL', 'Manager'] },
+  { id: 'schedule', label: 'Change Schedule', icon: Calendar, category: 'Service', roles: ['Admin', 'ITIL', 'Manager'] },
+  { id: 'cmdb', label: 'ITOM (CMDB)', icon: Database, category: 'Infrastructure', roles: ['Admin', 'ITIL', 'Developer'] },
+  { id: 'hrsd', label: 'HR Service Delivery', icon: UsersRound, category: 'Business', roles: ['Admin', 'HR Manager', 'Manager'] },
+  { id: 'hr_schedule', label: 'HR Schedule', icon: Calendar, category: 'Business', roles: ['Admin', 'HR Manager'] },
+  { id: 'csm', label: 'Customer Service', icon: Headphones, category: 'Business', roles: ['Admin', 'CSM Agent', 'Manager'] },
+  { id: 'csm_schedule', label: 'Support Schedule', icon: Calendar, category: 'Business', roles: ['Admin', 'CSM Agent'] },
+  { id: 'grc', label: 'GRC', icon: Scale, category: 'Governance', roles: ['Admin', 'Security Admin', 'Auditor'] },
+  { id: 'secops', label: 'Security Ops', icon: ShieldCheck, category: 'Governance', roles: ['Admin', 'Security Admin'] },
+  { id: 'appengine', label: 'App Engine', icon: Cpu, category: 'Platform', roles: ['Admin', 'Developer'] },
+  { id: 'workflows', label: 'Workflows', icon: Workflow, category: 'Platform', roles: ['Admin', 'Developer'] },
+  { id: 'users', label: 'User Directory', icon: Users, category: 'Platform', roles: ['Admin', 'HR Manager'] },
+  { id: 'settings', label: 'Settings', icon: Settings, category: 'Platform', roles: ['Admin', 'Developer'] },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({ 
@@ -62,24 +73,37 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setIsCollapsed,
   isPinned,
   setIsPinned,
-  onHoverChange
+  userRole = 'Admin',
+  onHoverChange,
+  onLogout
 }) => {
   const [search, setSearch] = React.useState('');
   const [isHovered, setIsHovered] = React.useState(false);
+  const [collapsedCategories, setCollapsedCategories] = React.useState<string[]>([]);
 
   // The sidebar is effectively expanded if it's pinned OR hovered
   const isExpanded = isPinned || isHovered;
+
+  const toggleCategory = (category: string) => {
+    setCollapsedCategories(prev => 
+      prev.includes(category) 
+        ? prev.filter(c => c !== category) 
+        : [...prev, category]
+    );
+  };
 
   const handleHoverChange = (hovered: boolean) => {
     setIsHovered(hovered);
     onHoverChange?.(hovered);
   };
 
-  const filteredMenu = menuItems.filter(item => 
-    item.label.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredMenu = menuItems.filter(item => {
+    const matchesSearch = item.label.toLowerCase().includes(search.toLowerCase());
+    const hasPermission = item.roles.includes(userRole) || userRole === 'Admin';
+    return matchesSearch && hasPermission;
+  });
 
-  const categories = Array.from(new Set(menuItems.map(item => item.category)));
+  const categories = Array.from(new Set(filteredMenu.map(item => item.category)));
 
   return (
     <motion.div 
@@ -146,49 +170,72 @@ export const Sidebar: React.FC<SidebarProps> = ({
           const items = filteredMenu.filter(item => item.category === category);
           if (items.length === 0) return null;
 
+          const isCollapsed = collapsedCategories.includes(category);
+
           return (
             <div key={category} className="space-y-1">
               {isExpanded && (
-                <h4 className="px-3 text-[8px] font-medium text-blue-300/20 uppercase tracking-[0.2em] mb-1.5">
-                  {category}
-                </h4>
+                <button 
+                  onClick={() => toggleCategory(category)}
+                  className="w-full px-3 flex items-center justify-between group/cat mb-1.5"
+                >
+                  <h4 className="text-[8px] font-medium text-blue-300/20 uppercase tracking-[0.2em] group-hover/cat:text-blue-300/40 transition-colors">
+                    {category}
+                  </h4>
+                  {isCollapsed ? (
+                    <ChevronDown size={10} className="text-blue-300/10 group-hover/cat:text-blue-300/30" />
+                  ) : (
+                    <ChevronUp size={10} className="text-blue-300/10 group-hover/cat:text-blue-300/30" />
+                  )}
+                </button>
               )}
-              <div className="space-y-0.5">
-                {items.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = activeTab === item.id;
-                  
-                  return (
-                    <motion.button
-                      key={item.id}
-                      onClick={() => setActiveTab(item.id)}
-                      className={`w-full flex items-center rounded-lg transition-all duration-200 group relative ${
-                        !isExpanded ? 'justify-center p-2.5' : 'gap-2.5 px-3 py-2'
-                      } ${
-                        isActive 
-                          ? 'bg-white/10 text-white' 
-                          : 'hover:bg-white/5 text-blue-200/40 hover:text-white'
-                      }`}
-                      title={!isExpanded ? item.label : ''}
-                    >
-                      {isActive && (
-                        <motion.div 
-                          layoutId="active-glow"
-                          className="absolute left-0 w-0.5 h-3 bg-[#e98404] rounded-r-full"
-                        />
-                      )}
-                      <div className={`transition-colors shrink-0 ${isActive ? 'text-[#e98404]' : 'text-blue-300/20 group-hover:text-blue-200'}`}>
-                        <Icon size={16} />
-                      </div>
-                      {isExpanded && (
-                        <span className={`text-[12px] font-normal tracking-tight ${isActive ? 'translate-x-0.5' : ''} transition-transform truncate`}>
-                          {item.label}
-                        </span>
-                      )}
-                    </motion.button>
-                  );
-                })}
-              </div>
+              
+              <AnimatePresence initial={false}>
+                {(!isCollapsed || !isExpanded) && (
+                  <motion.div 
+                    initial={isExpanded ? { height: 0, opacity: 0 } : false}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.2, ease: "easeInOut" }}
+                    className="space-y-0.5 overflow-hidden"
+                  >
+                    {items.map((item) => {
+                      const Icon = item.icon;
+                      const isActive = activeTab === item.id;
+                      
+                      return (
+                        <motion.button
+                          key={item.id}
+                          onClick={() => setActiveTab(item.id)}
+                          className={`w-full flex items-center rounded-lg transition-all duration-200 group relative ${
+                            !isExpanded ? 'justify-center p-2.5' : 'gap-2.5 px-3 py-2'
+                          } ${
+                            isActive 
+                              ? 'bg-white/10 text-white' 
+                              : 'hover:bg-white/5 text-blue-200/40 hover:text-white'
+                          }`}
+                          title={!isExpanded ? item.label : ''}
+                        >
+                          {isActive && (
+                            <motion.div 
+                              layoutId="active-glow"
+                              className="absolute left-0 w-0.5 h-3 bg-[#e98404] rounded-r-full"
+                            />
+                          )}
+                          <div className={`transition-colors shrink-0 ${isActive ? 'text-[#e98404]' : 'text-blue-300/20 group-hover:text-blue-200'}`}>
+                            <Icon size={16} />
+                          </div>
+                          {isExpanded && (
+                            <span className={`text-[12px] font-normal tracking-tight ${isActive ? 'translate-x-0.5' : ''} transition-transform truncate`}>
+                              {item.label}
+                            </span>
+                          )}
+                        </motion.button>
+                      );
+                    })}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           );
         })}
@@ -219,7 +266,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
           </div>
 
-          <button className={`w-full flex items-center justify-center bg-white/5 hover:bg-white/10 rounded-lg transition-all border border-white/5 group ${!isExpanded ? 'p-2' : 'gap-2 py-2 text-[8px] font-medium uppercase tracking-widest'}`}>
+          <button 
+            onClick={onLogout}
+            className={`w-full flex items-center justify-center bg-white/5 hover:bg-white/10 rounded-lg transition-all border border-white/5 group ${!isExpanded ? 'p-2' : 'gap-2 py-2 text-[8px] font-medium uppercase tracking-widest'}`}
+          >
             <LogOut size={12} className="text-blue-300/40 group-hover:text-red-400 transition-colors" />
             {isExpanded && <span>Sign Out</span>}
           </button>

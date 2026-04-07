@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Sidebar } from './components/Sidebar';
 import { Dashboard } from './components/Dashboard';
 import { IncidentList } from './components/IncidentList';
@@ -11,8 +11,14 @@ import { CSMCaseForm } from './components/CSMCaseForm';
 import { HRSchedule } from './components/HRSchedule';
 import { CSMSchedule } from './components/CSMSchedule';
 import { CIForm } from './components/CIForm';
+import { ServiceCatalog } from './components/ServiceCatalog';
+import { RequestList } from './components/RequestList';
+import { RequestForm } from './components/RequestForm';
+import { Login } from './components/Login';
+import { UserManagement } from './components/UserManagement';
 import { ModuleView } from './components/ModuleView';
-import { Incident, CI, HRCase, CSMCase, Risk, SecurityIncident, Problem, ChangeRequest } from './types';
+import { SSOConfiguration } from './components/SSOConfiguration';
+import { Incident, CI, HRCase, CSMCase, Risk, SecurityIncident, Problem, ChangeRequest, ServiceRequest, CatalogItem, User, SSOConfig } from './types';
 import { 
   INITIAL_INCIDENTS, 
   INITIAL_CIS, 
@@ -23,7 +29,9 @@ import {
   INITIAL_PROBLEMS,
   INITIAL_CHANGES,
   ASSIGNMENT_GROUPS,
-  INITIAL_REQUIREMENTS
+  INITIAL_REQUIREMENTS,
+  INITIAL_CATALOG_ITEMS,
+  INITIAL_SERVICE_REQUESTS
 } from './constants';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -63,10 +71,32 @@ import {
   Info,
   CheckCircle2,
   AlertCircle,
-  Loader2
+  Loader2,
+  Edit,
+  Trash2,
+  ShoppingCart
 } from 'lucide-react';
 
 export default function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [users, setUsers] = useState<User[]>([
+    { id: '1', name: 'System Administrator', email: 'admin@sandeza.com', role: 'Admin', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=admin', mfaEnabled: true },
+    { id: '2', name: 'John Tech', email: 'john.tech@sandeza.com', role: 'ITIL', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=john', mfaEnabled: false },
+    { id: '3', name: 'Sarah Manager', email: 'sarah.manager@sandeza.com', role: 'Manager', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=sarah', mfaEnabled: true },
+    { id: '4', name: 'HR Specialist', email: 'hr@sandeza.com', role: 'HR Manager', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=hr', mfaEnabled: false },
+    { id: '5', name: 'Security Analyst', email: 'secops@sandeza.com', role: 'Security Admin', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=sec', mfaEnabled: true },
+    { id: '6', name: 'Dev Ops', email: 'dev@sandeza.com', role: 'Developer', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=dev', mfaEnabled: true },
+    { id: '7', name: 'End User', email: 'user@sandeza.com', role: 'User', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=user', mfaEnabled: false },
+    { id: '8', name: 'Auditor', email: 'auditor@sandeza.com', role: 'Auditor', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=audit', mfaEnabled: true }
+  ]);
+  const [activeUser, setActiveUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    if (!activeUser && users.length > 0) {
+      setActiveUser(users[0]);
+    }
+  }, [users, activeUser]);
+
   const [activeTab, setActiveTab] = useState('dashboard');
   const [incidents, setIncidents] = useState<Incident[]>(INITIAL_INCIDENTS);
   const [problems, setProblems] = useState<Problem[]>(INITIAL_PROBLEMS);
@@ -74,6 +104,7 @@ export default function App() {
   const [hrCases, setHrCases] = useState<HRCase[]>(INITIAL_HR_CASES);
   const [csmCases, setCsmCases] = useState<CSMCase[]>(INITIAL_CSM_CASES);
   const [cis, setCis] = useState<CI[]>(INITIAL_CIS);
+  const [requests, setRequests] = useState<ServiceRequest[]>(INITIAL_SERVICE_REQUESTS);
   
   const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
   const [selectedProblem, setSelectedProblem] = useState<Problem | null>(null);
@@ -81,20 +112,61 @@ export default function App() {
   const [selectedHRCase, setSelectedHRCase] = useState<HRCase | null>(null);
   const [selectedCSMCase, setSelectedCSMCase] = useState<CSMCase | null>(null);
   const [selectedCI, setSelectedCI] = useState<CI | null>(null);
+  const [selectedRequest, setSelectedRequest] = useState<ServiceRequest | null>(null);
+  const [selectedCatalogItem, setSelectedCatalogItem] = useState<CatalogItem | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
   const [showNotifications, setShowNotifications] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [showUserProfile, setShowUserProfile] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isSidebarPinned, setIsSidebarPinned] = useState(true);
   const [isSidebarHovered, setIsSidebarHovered] = useState(false);
   const [searchSuggestions, setSearchSuggestions] = useState<any[]>([]);
+  const [isMaintenanceMode, setIsMaintenanceMode] = useState(false);
   const [activeSettingsTab, setActiveSettingsTab] = useState('general');
+  const [ssoConfigs, setSsoConfigs] = useState<SSOConfig[]>([]);
   const [selectedIntegration, setSelectedIntegration] = useState<any | null>(null);
   const [selectedUser, setSelectedUser] = useState<any | null>(null);
   const [selectedWorkflow, setSelectedWorkflow] = useState<any | null>(null);
   const [isEditingWorkflow, setIsEditingWorkflow] = useState(false);
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [selectedApp, setSelectedApp] = useState<any | null>(null);
+  const [isEditingApp, setIsEditingApp] = useState(false);
+  const [activeAppStudioTab, setActiveAppStudioTab] = useState<'overview' | 'tables' | 'flows' | 'ui'>('overview');
   const [workflowTab, setWorkflowTab] = useState<'flows' | 'requirements'>('flows');
+  const [appTables, setAppTables] = useState<any[]>([
+    { 
+      id: '1', 
+      name: 'Incidents', 
+      fields: [
+        { id: 'f1', name: 'Number', type: 'String', length: 40 },
+        { id: 'f2', name: 'Short Description', type: 'String', length: 160 },
+        { id: 'f3', name: 'Priority', type: 'Choice', options: ['Low', 'Medium', 'High', 'Critical'] }
+      ] 
+    },
+    { 
+      id: '2', 
+      name: 'Assets', 
+      fields: [
+        { id: 'f4', name: 'Asset Tag', type: 'String', length: 20 },
+        { id: 'f5', name: 'Model', type: 'Reference', table: 'Models' },
+        { id: 'f6', name: 'Assigned To', type: 'Reference', table: 'Users' }
+      ] 
+    }
+  ]);
+  const [appForms, setAppForms] = useState<any[]>([
+    {
+      id: '1',
+      name: 'Incident Form',
+      fields: [
+        { id: 'ff1', label: 'Short Description', type: 'text', required: true },
+        { id: 'ff2', label: 'Category', type: 'dropdown', options: ['Hardware', 'Software', 'Network'] },
+        { id: 'ff3', label: 'Priority', type: 'dropdown', options: ['1 - Critical', '2 - High', '3 - Moderate', '4 - Low'] }
+      ]
+    }
+  ]);
+  const [isAddingField, setIsAddingField] = useState<string | null>(null); // tableId or formId
   const [applications, setApplications] = useState<any[]>([
     { id: '1', name: 'Global Asset Tracker', status: 'Production', users: 450, lastUpdate: '2h ago' },
     { id: '2', name: 'HR Self-Service', status: 'Staging', users: 12, lastUpdate: '1d ago' },
@@ -151,11 +223,49 @@ export default function App() {
     },
     { id: '4', name: 'Security Threat Response', status: 'Active', triggers: 'Security Alert', stepsCount: 15, color: 'rose' },
     { id: '5', name: 'Customer Portal Sync', status: 'Paused', triggers: 'Schedule', stepsCount: 5, color: 'slate' },
-    { id: '6', name: 'Database Optimization', status: 'Active', triggers: 'System Health', stepsCount: 3, color: 'indigo' }
+    { id: '6', name: 'Database Optimization', status: 'Active', triggers: 'System Health', stepsCount: 3, color: 'indigo' },
+    { 
+      id: '8', 
+      name: 'Auto-Incident Creation', 
+      status: 'Active', 
+      triggers: 'System Health', 
+      stepsCount: 5, 
+      color: 'rose',
+      logic: [
+        { id: '1', type: 'trigger', label: 'System Health Alert', desc: 'Critical failure detected in production' },
+        { id: '2', type: 'action', label: 'Create Incident', desc: 'Auto-generate incident for on-call rotation' },
+        { id: '3', type: 'mail', label: 'Alert On-Call', desc: 'Send urgent notification to SRE team' }
+      ]
+    },
+    { id: '7', name: 'Service Request Fulfillment', status: 'Active', triggers: 'Service Request', stepsCount: 8, color: 'emerald' }
   ]);
   const [requirements, setRequirements] = useState<any[]>(INITIAL_REQUIREMENTS);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [activeWorkflowExecution, setActiveWorkflowExecution] = useState<any | null>(null);
+  const [selectedApiEndpoint, setSelectedApiEndpoint] = useState<any | null>(null);
+  const [apiResponse, setApiResponse] = useState<any | null>(null);
+  const [assignmentGroups, setAssignmentGroups] = useState<string[]>(ASSIGNMENT_GROUPS);
+  const [distributionLists, setDistributionLists] = useState<any[]>([
+    { name: 'it-alerts@sandeza.com', members: 12 },
+    { name: 'hr-notifications@sandeza.com', members: 5 },
+    { name: 'security-ops@sandeza.com', members: 8 }
+  ]);
+  
+  // Settings States
+  const [primaryColor, setPrimaryColor] = useState('#002060');
+  const [accentColor, setAccentColor] = useState('#e98404');
+  const [mfaEnabled, setMfaEnabled] = useState(true);
+  const [ssoEnforced, setSsoEnforced] = useState(false);
+  const [ipAllowlist, setIpAllowlist] = useState('192.168.1.0/24, 10.0.0.0/8');
+  const [sessionTimeout, setSessionTimeout] = useState('30 Minutes');
+  const [instanceName, setInstanceName] = useState('Sandeza Production');
+  const [timeZone, setTimeZone] = useState('UTC (Coordinated Universal Time)');
+  const [notificationRules, setNotificationRules] = useState([
+    { name: 'Incident Assigned', trigger: 'Assignment Group Change', status: 'Enabled', icon: 'Mail' },
+    { name: 'Approval Required', trigger: 'Workflow State: Pending Approval', status: 'Enabled', icon: 'CheckCircle2' },
+    { name: 'SLA Breach Warning', trigger: 'SLA > 75%', status: 'Enabled', icon: 'AlertCircle' },
+    { name: 'System Maintenance', trigger: 'Manual Trigger', status: 'Disabled', icon: 'Settings2' }
+  ]);
 
   const triggerWorkflow = (triggerName: string, record: any) => {
     const matchingWorkflows = workflows.filter(w => w.triggers === triggerName && w.status === 'Active');
@@ -182,17 +292,66 @@ export default function App() {
           setTimeout(() => {
             setActiveWorkflowExecution((prev: any) => prev ? { ...prev, currentStep: idx + 1 } : null);
             
+            let stepType: 'success' | 'info' | 'error' = 'info';
+            let customMessage = step.desc;
+
+            if (step.type === 'mail') stepType = 'success';
+            if (step.type === 'api') {
+              stepType = 'info';
+              customMessage = `Calling external API: ${step.config?.endpoint || 'https://api.sandeza.com/v1/sync'}`;
+            }
+            if (step.type === 'condition') {
+              stepType = 'info';
+              customMessage = `Evaluating condition: ${step.config?.condition || 'priority == "Critical"'}`;
+            }
+
             const stepNotification = {
               id: Math.random().toString(36).substr(2, 9),
               title: `${wf.name}: ${step.label}`,
-              message: step.desc,
-              type: step.type === 'mail' ? 'success' : 'info',
+              message: customMessage,
+              type: stepType,
               time: 'Just now'
             };
             setNotifications(prev => [stepNotification, ...prev]);
 
             if (idx === wf.logic.length - 1) {
               setTimeout(() => {
+                // Perform action based on workflow
+                if (wf.name === 'Incident Auto-Resolution' && triggerName === 'New Incident') {
+                  setIncidents(prev => prev.map(inc => 
+                    inc.id === record.id ? { ...inc, status: 'Resolved', sys_updated_on: new Date().toISOString() } : inc
+                  ));
+                } else if (wf.name === 'Employee Onboarding' && triggerName === 'HR Case Created') {
+                  // Create a new user as part of onboarding
+                  const newUser: User = {
+                    id: Math.random().toString(),
+                    name: record.employee || 'New Employee',
+                    email: `${(record.employee || 'employee').toLowerCase().replace(' ', '.')}@sandeza.com`,
+                    role: 'User',
+                    avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${record.employee || 'new'}`,
+                    mfaEnabled: false
+                  };
+                  setUsers(prev => [...prev, newUser]);
+                } else if (wf.name === 'Service Request Fulfillment' && triggerName === 'Service Request') {
+                  setRequests(prev => prev.map(req => 
+                    req.id === record.id ? { ...req, state: 'Fulfillment', sys_updated_on: new Date().toISOString() } : req
+                  ));
+                } else if (wf.name === 'Auto-Incident Creation' && triggerName === 'System Health') {
+                  const newInc: Incident = {
+                    id: Math.random().toString(),
+                    number: 'INC000' + Math.floor(Math.random() * 10000),
+                    short_description: `System Health Alert: ${record.name || 'Critical Failure'}`,
+                    description: `Automated incident created by workflow ${wf.name} due to system health alert.`,
+                    caller: 'System Automation',
+                    priority: 'Critical',
+                    status: 'New',
+                    category: 'System',
+                    sys_created_on: new Date().toISOString(),
+                    sys_updated_on: new Date().toISOString()
+                  };
+                  setIncidents(prev => [newInc, ...prev]);
+                }
+
                 setActiveWorkflowExecution(null);
                 setNotifications(prev => [{
                   id: Math.random().toString(36).substr(2, 9),
@@ -263,6 +422,21 @@ export default function App() {
         sys_created_on: new Date().toISOString(),
         sys_updated_on: new Date().toISOString(),
       } as Incident;
+
+      // Rule Engine Simulation: Auto-Assignment based on Priority
+      if (newIncident.priority === 'Critical' || newIncident.priority === 'High') {
+        newIncident.assignment_group = 'Service Desk';
+        newIncident.assigned_to = 'Admin User';
+        
+        setNotifications(prev => [{
+          id: Math.random().toString(36).substr(2, 9),
+          title: 'Rule Engine: Auto-Assignment',
+          message: `Priority is ${newIncident.priority}. Automatically assigned to Service Desk.`,
+          type: 'info',
+          time: 'Just now'
+        }, ...prev]);
+      }
+
       setIncidents(prev => [newIncident, ...prev]);
       triggerWorkflow('New Incident', newIncident);
     }
@@ -346,6 +520,61 @@ export default function App() {
     setIsCreating(false);
   };
 
+  const handleSaveRequest = (data: Partial<ServiceRequest>) => {
+    if (selectedRequest) {
+      setRequests(prev => prev.map(r => r.id === selectedRequest.id ? { ...r, ...data, sys_updated_on: new Date().toISOString() } as ServiceRequest : r));
+    } else {
+      const newRequest: ServiceRequest = {
+        ...data,
+        id: Math.random().toString(36).substr(2, 9),
+        sys_created_on: new Date().toISOString(),
+        sys_updated_on: new Date().toISOString(),
+      } as ServiceRequest;
+      setRequests(prev => [newRequest, ...prev]);
+      triggerWorkflow('Service Request', newRequest);
+    }
+    setSelectedRequest(null);
+    setSelectedCatalogItem(null);
+    setIsCreating(false);
+  };
+
+  const handleUpdateUser = (userId: string, data: Partial<User>) => {
+    setUsers(prev => prev.map(u => u.id === userId ? { ...u, ...data } : u));
+    if (activeUser?.id === userId) {
+      setActiveUser(prev => prev ? { ...prev, ...data } : null);
+    }
+  };
+
+  const handleSaveWorkflow = (workflow: any) => {
+    setWorkflows(prev => {
+      const exists = prev.find(w => w.id === workflow.id);
+      if (exists) {
+        return prev.map(w => w.id === workflow.id ? workflow : w);
+      }
+      return [...prev, workflow];
+    });
+    setIsEditingWorkflow(false);
+    setSelectedWorkflow(null);
+    setNotifications(prev => [{
+      id: Math.random().toString(36).substr(2, 9),
+      title: 'Workflow Saved',
+      message: `Changes to ${workflow.name} have been published successfully.`,
+      type: 'success',
+      time: 'Just now'
+    }, ...prev]);
+  };
+
+  const handleSaveSSOConfigs = (configs: SSOConfig[]) => {
+    setSsoConfigs(configs);
+    setNotifications(prev => [{
+      id: Math.random().toString(36).substr(2, 9),
+      title: 'SSO Configuration Saved',
+      message: 'Single Sign-On settings have been updated.',
+      type: 'success',
+      time: 'Just now'
+    }, ...prev]);
+  };
+
   const renderContent = () => {
     if (activeTab === 'incidents' && (selectedIncident || isCreating)) {
       return (
@@ -425,7 +654,59 @@ export default function App() {
       );
     }
 
+    if (activeTab === 'catalog') {
+      if (selectedCatalogItem || isCreating) {
+        return (
+          <RequestForm 
+            catalogItem={selectedCatalogItem || undefined}
+            onBack={() => {
+              setSelectedCatalogItem(null);
+              setIsCreating(false);
+            }}
+            onSave={handleSaveRequest}
+          />
+        );
+      }
+      return (
+        <ServiceCatalog 
+          onSelectItem={(item) => setSelectedCatalogItem(item)}
+        />
+      );
+    }
+
+    if (activeTab === 'requests') {
+      if (selectedRequest || isCreating) {
+        return (
+          <RequestForm 
+            request={selectedRequest || undefined}
+            onBack={() => {
+              setSelectedRequest(null);
+              setIsCreating(false);
+            }}
+            onSave={handleSaveRequest}
+          />
+        );
+      }
+      return (
+        <RequestList 
+          requests={requests}
+          onSelectRequest={(req) => setSelectedRequest(req)}
+          onCreateRequest={() => setActiveTab('catalog')}
+        />
+      );
+    }
+
+    if (activeTab === 'users') {
+      return (
+        <UserManagement 
+          users={users}
+          onUpdateUser={handleUpdateUser}
+        />
+      );
+    }
+
     if (activeTab === 'workflows' && isEditingWorkflow && selectedWorkflow) {
+      const selectedNode = selectedWorkflow.logic?.find((n: any) => n.id === selectedNodeId);
       return (
         <div className="space-y-8 max-w-7xl mx-auto">
           <div className="flex items-center justify-between">
@@ -438,86 +719,453 @@ export default function App() {
               </button>
               <h1 className="text-3xl font-black text-[#002060]">Editing Flow: {selectedWorkflow.name}</h1>
             </div>
-            <button 
-              onClick={() => setIsEditingWorkflow(false)}
-              className="btn-primary px-8 py-4 text-sm font-black uppercase tracking-widest"
-            >
-              Save & Publish
-            </button>
+            <div className="flex items-center gap-4">
+              <div className="relative group">
+                <button 
+                  className="btn-secondary px-6 py-4 text-xs font-black uppercase tracking-widest flex items-center gap-2"
+                >
+                  <Plus size={16} />
+                  Add Step
+                </button>
+                <div className="absolute top-full right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
+                  {[
+                    { id: 'trigger', label: 'Trigger', icon: Zap, color: 'text-emerald-500' },
+                    { id: 'action', label: 'Action', icon: Cpu, color: 'text-[#002060]' },
+                    { id: 'condition', label: 'Condition', icon: AlertTriangle, color: 'text-orange-500' },
+                    { id: 'mail', label: 'Mail', icon: Mail, color: 'text-blue-500' },
+                    { id: 'approval', label: 'Approval', icon: CheckCircle, color: 'text-purple-500' },
+                    { id: 'api', label: 'API Call', icon: Globe, color: 'text-indigo-500' }
+                  ].map(type => (
+                    <button
+                      key={type.id}
+                      onClick={() => {
+                        const newNode = {
+                          id: Math.random().toString(36).substr(2, 9),
+                          type: type.id,
+                          label: `New ${type.label}`,
+                          desc: `Configure this ${type.id} step`,
+                          config: {}
+                        };
+                        setSelectedWorkflow({
+                          ...selectedWorkflow,
+                          logic: [...(selectedWorkflow.logic || []), newNode],
+                          stepsCount: (selectedWorkflow.logic?.length || 0) + 1
+                        });
+                        setSelectedNodeId(newNode.id);
+                      }}
+                      className="w-full px-4 py-2 text-left hover:bg-slate-50 flex items-center gap-3 transition-colors"
+                    >
+                      <type.icon size={16} className={type.color} />
+                      <span className="text-xs font-black text-[#002060] uppercase tracking-wider">{type.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button 
+                onClick={() => handleSaveWorkflow(selectedWorkflow)}
+                className="btn-primary px-8 py-4 text-sm font-black uppercase tracking-widest"
+              >
+                Save & Publish
+              </button>
+            </div>
           </div>
           
-          <div className="sandeza-card p-1 bg-slate-100 rounded-[2.5rem] overflow-hidden shadow-strong h-[700px] relative">
-             <div className="bg-white rounded-[2.2rem] h-full p-10 border border-slate-200/50 relative overflow-y-auto custom-scrollbar">
-                <div className="absolute inset-0 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:32px_32px] opacity-20" />
-                
-                <div className="relative z-10 flex flex-col items-center gap-12 py-10">
-                  {selectedWorkflow.logic ? (
-                    selectedWorkflow.logic.map((node: any, idx: number) => (
-                      <React.Fragment key={node.id}>
-                        <motion.div 
-                          initial={{ opacity: 0, y: 20 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: idx * 0.1 }}
-                          className={`w-full max-w-md p-8 rounded-3xl border-2 shadow-lg transition-all hover:scale-105 cursor-pointer ${
-                            node.type === 'trigger' ? 'bg-emerald-50 border-emerald-200' :
-                            node.type === 'condition' ? 'bg-orange-50 border-orange-200' :
-                            'bg-white border-slate-100'
+          <div className="flex gap-6 h-[750px]">
+            <div className="flex-1 sandeza-card p-1 bg-slate-100 rounded-[2.5rem] overflow-hidden shadow-strong relative">
+               <div className="bg-white rounded-[2.2rem] h-full p-10 border border-slate-200/50 relative overflow-y-auto custom-scrollbar">
+                  <div className="absolute inset-0 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:32px_32px] opacity-20" />
+                  
+                  <div className="relative z-10 flex flex-col items-center gap-0 py-10">
+                    {selectedWorkflow.logic?.length > 0 ? (
+                      <div className="w-full max-w-2xl space-y-0">
+                        {/* Trigger Section */}
+                        <div className="mb-12 relative">
+                          <div className="absolute left-1/2 -bottom-12 w-0.5 h-12 bg-slate-200 -translate-x-1/2" />
+                          <div className="flex items-center gap-4 mb-4">
+                            <div className="w-8 h-8 rounded-full bg-[#002060] text-white flex items-center justify-center text-[10px] font-black shadow-lg">T</div>
+                            <h3 className="text-xs font-black text-[#002060] uppercase tracking-widest">Trigger</h3>
+                          </div>
+                          {selectedWorkflow.logic.filter((n: any) => n.type === 'trigger').map((node: any) => (
+                            <motion.div 
+                              key={node.id}
+                              initial={{ opacity: 0, y: 20 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              onClick={() => setSelectedNodeId(node.id)}
+                              className={`p-8 rounded-3xl border-2 shadow-lg transition-all hover:scale-[1.02] cursor-pointer relative group ${
+                                selectedNodeId === node.id ? 'ring-4 ring-[#e98404] ring-offset-4' : ''
+                              } bg-emerald-50 border-emerald-200`}
+                            >
+                              <div className="flex items-start gap-5">
+                                <div className="w-14 h-14 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-md">
+                                  <Zap size={24} />
+                                </div>
+                                <div className="flex-1">
+                                  <div className="flex items-center justify-between mb-1">
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-emerald-600">Trigger</span>
+                                    <span className="text-[10px] font-black text-[#002060]">ID: {node.id}</span>
+                                  </div>
+                                  <h4 className="text-lg font-black text-[#002060] mb-1">{node.label}</h4>
+                                  <p className="text-xs font-bold text-slate-400 leading-relaxed">{node.desc}</p>
+                                </div>
+                              </div>
+                            </motion.div>
+                          ))}
+                        </div>
+
+                        {/* Actions Section */}
+                        <div className="space-y-12">
+                          <div className="flex items-center gap-4 mb-4">
+                            <div className="w-8 h-8 rounded-full bg-[#002060] text-white flex items-center justify-center text-[10px] font-black shadow-lg">A</div>
+                            <h3 className="text-xs font-black text-[#002060] uppercase tracking-widest">Actions</h3>
+                          </div>
+                          {selectedWorkflow.logic.filter((n: any) => n.type !== 'trigger').map((node: any, idx: number) => (
+                            <div key={node.id} className="relative">
+                              {idx < selectedWorkflow.logic.filter((n: any) => n.type !== 'trigger').length - 1 && (
+                                <div className="absolute left-1/2 -bottom-12 w-0.5 h-12 bg-slate-200 -translate-x-1/2" />
+                              )}
+                              <motion.div 
+                                initial={{ opacity: 0, y: 20 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ delay: idx * 0.1 }}
+                                onClick={() => setSelectedNodeId(node.id)}
+                                className={`p-8 rounded-3xl border-2 shadow-lg transition-all hover:scale-[1.02] cursor-pointer relative group ${
+                                  selectedNodeId === node.id ? 'ring-4 ring-[#e98404] ring-offset-4' : ''
+                                } ${
+                                  node.type === 'condition' ? 'bg-orange-50 border-orange-200' :
+                                  'bg-white border-slate-100'
+                                }`}
+                              >
+                                <div className="absolute -left-12 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] font-black text-slate-400">
+                                  {idx + 1}
+                                </div>
+                                <button 
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    const newLogic = selectedWorkflow.logic.filter((n: any) => n.id !== node.id);
+                                    setSelectedWorkflow({
+                                      ...selectedWorkflow,
+                                      logic: newLogic,
+                                      stepsCount: newLogic.length
+                                    });
+                                    if (selectedNodeId === node.id) setSelectedNodeId(null);
+                                  }}
+                                  className="absolute -right-3 -top-3 w-8 h-8 bg-white rounded-full shadow-md flex items-center justify-center text-rose-500 opacity-0 group-hover:opacity-100 transition-opacity hover:scale-110"
+                                >
+                                  <X size={14} />
+                                </button>
+                                <div className="flex items-start gap-5">
+                                  <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-md ${
+                                    node.type === 'condition' ? 'bg-orange-500 text-white' :
+                                    node.type === 'mail' ? 'bg-blue-500 text-white' :
+                                    node.type === 'approval' ? 'bg-purple-500 text-white' :
+                                    node.type === 'api' ? 'bg-indigo-500 text-white' :
+                                    'bg-[#002060] text-white'
+                                  }`}>
+                                    {node.type === 'condition' && <AlertTriangle size={24} />}
+                                    {node.type === 'mail' && <Mail size={24} />}
+                                    {node.type === 'approval' && <CheckCircle size={24} />}
+                                    {node.type === 'action' && <Cpu size={24} />}
+                                    {node.type === 'api' && <Globe size={24} />}
+                                  </div>
+                                  <div className="flex-1">
+                                    <div className="flex items-center justify-between mb-1">
+                                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">{node.type}</span>
+                                      <span className="text-[10px] font-black text-[#002060]">ID: {node.id}</span>
+                                    </div>
+                                    <h4 className="text-lg font-black text-[#002060] mb-1">{node.label}</h4>
+                                    <p className="text-xs font-bold text-slate-400 leading-relaxed">{node.desc}</p>
+                                  </div>
+                                </div>
+                              </motion.div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center space-y-6 mt-20">
+                        <div className="w-24 h-24 rounded-3xl bg-slate-50 flex items-center justify-center text-[#e98404] mb-8 border-2 border-dashed border-[#e98404] shadow-lg mx-auto">
+                          <Workflow size={40} />
+                        </div>
+                        <h3 className="text-2xl font-black text-[#002060] mb-4">Interactive Flow Editor</h3>
+                        <p className="text-slate-400 font-bold max-w-md mx-auto mb-10">
+                          Add steps to build your automation logic. Click on a node to configure its properties.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+               </div>
+            </div>
+
+            {selectedNode && (
+              <motion.div 
+                initial={{ x: 300, opacity: 0 }}
+                animate={{ x: 0, opacity: 1 }}
+                className="w-96 sandeza-card p-8 bg-white rounded-[2.5rem] shadow-strong border border-slate-200/50 overflow-y-auto custom-scrollbar"
+              >
+                <div className="flex items-center justify-between mb-8">
+                  <h3 className="text-xl font-black text-[#002060] uppercase tracking-wider">Configure Step</h3>
+                  <button onClick={() => setSelectedNodeId(null)} className="text-slate-400 hover:text-rose-500 transition-colors">
+                    <X size={20} />
+                  </button>
+                </div>
+
+                <div className="space-y-6">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Step Type</label>
+                    <div className="grid grid-cols-5 gap-2">
+                      {[
+                        { id: 'trigger', icon: Zap },
+                        { id: 'action', icon: Cpu },
+                        { id: 'condition', icon: AlertTriangle },
+                        { id: 'mail', icon: Mail },
+                        { id: 'approval', icon: CheckCircle },
+                        { id: 'api', icon: Globe }
+                      ].map(t => (
+                        <button
+                          key={t.id}
+                          onClick={() => {
+                            const newLogic = selectedWorkflow.logic.map((n: any) => 
+                              n.id === selectedNodeId ? { ...n, type: t.id } : n
+                            );
+                            setSelectedWorkflow({ ...selectedWorkflow, logic: newLogic });
+                          }}
+                          className={`p-3 rounded-xl flex items-center justify-center transition-all ${
+                            selectedNode.type === t.id 
+                              ? 'bg-[#002060] text-white shadow-lg' 
+                              : 'bg-slate-50 text-slate-400 hover:bg-slate-100'
                           }`}
                         >
-                          <div className="flex items-start gap-5">
-                            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-md ${
-                              node.type === 'trigger' ? 'bg-emerald-500 text-white' :
-                              node.type === 'condition' ? 'bg-orange-500 text-white' :
-                              node.type === 'mail' ? 'bg-blue-500 text-white' :
-                              node.type === 'approval' ? 'bg-purple-500 text-white' :
-                              'bg-[#002060] text-white'
-                            }`}>
-                              {node.type === 'trigger' && <Zap size={24} />}
-                              {node.type === 'condition' && <Search size={24} />}
-                              {node.type === 'mail' && <Mail size={24} />}
-                              {node.type === 'approval' && <CheckCircle size={24} />}
-                              {node.type === 'action' && <Cpu size={24} />}
-                            </div>
-                            <div className="flex-1">
-                              <div className="flex items-center justify-between mb-1">
-                                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">{node.type}</span>
-                                <span className="text-[10px] font-black text-[#002060]">ID: {node.id}</span>
-                              </div>
-                              <h4 className="text-lg font-black text-[#002060] mb-1">{node.label}</h4>
-                              <p className="text-xs font-bold text-slate-400 leading-relaxed">{node.desc}</p>
-                            </div>
-                          </div>
-                        </motion.div>
-                        
-                        {idx < selectedWorkflow.logic.length - 1 && (
-                          <div className="flex flex-col items-center gap-2">
-                            <div className="w-1 h-12 bg-slate-200 rounded-full" />
-                            <ChevronDown size={20} className="text-slate-300" />
-                          </div>
-                        )}
-                      </React.Fragment>
-                    ))
-                  ) : (
-                    <div className="text-center space-y-6 mt-20">
-                      <div className="w-24 h-24 rounded-3xl bg-slate-50 flex items-center justify-center text-[#e98404] mb-8 border-2 border-dashed border-[#e98404] shadow-lg mx-auto">
-                        <Workflow size={40} />
+                          <t.icon size={18} />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Label</label>
+                    <input 
+                      type="text" 
+                      value={selectedNode.label}
+                      onChange={(e) => {
+                        const newLogic = selectedWorkflow.logic.map((n: any) => 
+                          n.id === selectedNodeId ? { ...n, label: e.target.value } : n
+                        );
+                        setSelectedWorkflow({ ...selectedWorkflow, logic: newLogic });
+                      }}
+                      className="w-full p-4 bg-slate-50 border-none rounded-2xl text-sm font-bold text-[#002060] focus:ring-2 focus:ring-[#e98404] transition-all"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Description</label>
+                    <textarea 
+                      value={selectedNode.desc}
+                      onChange={(e) => {
+                        const newLogic = selectedWorkflow.logic.map((n: any) => 
+                          n.id === selectedNodeId ? { ...n, desc: e.target.value } : n
+                        );
+                        setSelectedWorkflow({ ...selectedWorkflow, logic: newLogic });
+                      }}
+                      rows={3}
+                      className="w-full p-4 bg-slate-50 border-none rounded-2xl text-sm font-bold text-[#002060] focus:ring-2 focus:ring-[#e98404] transition-all resize-none"
+                    />
+                  </div>
+
+                  {selectedNode.type === 'condition' && (
+                    <div className="space-y-4 pt-4 border-t border-slate-100">
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Field to Evaluate</label>
+                        <select 
+                          value={selectedNode.config?.field || 'priority'}
+                          onChange={(e) => {
+                            const newLogic = selectedWorkflow.logic.map((n: any) => 
+                              n.id === selectedNodeId ? { ...n, config: { ...n.config, field: e.target.value } } : n
+                            );
+                            setSelectedWorkflow({ ...selectedWorkflow, logic: newLogic });
+                          }}
+                          className="w-full p-4 bg-slate-50 border-none rounded-2xl text-sm font-bold text-[#002060] focus:ring-2 focus:ring-[#e98404] transition-all"
+                        >
+                          <option value="priority">Priority</option>
+                          <option value="status">Status</option>
+                          <option value="category">Category</option>
+                          <option value="assignment_group">Assignment Group</option>
+                          <option value="caller">Caller</option>
+                        </select>
                       </div>
-                      <h3 className="text-2xl font-black text-[#002060] mb-4">Interactive Flow Editor</h3>
-                      <p className="text-slate-400 font-bold max-w-md mx-auto mb-10">
-                        Drag and drop nodes to build your automation logic. This is the live production environment for <span className="text-[#002060]">{selectedWorkflow.name}</span>.
-                      </p>
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Operator</label>
+                        <select 
+                          value={selectedNode.config?.operator || '=='}
+                          onChange={(e) => {
+                            const newLogic = selectedWorkflow.logic.map((n: any) => 
+                              n.id === selectedNodeId ? { ...n, config: { ...n.config, operator: e.target.value } } : n
+                            );
+                            setSelectedWorkflow({ ...selectedWorkflow, logic: newLogic });
+                          }}
+                          className="w-full p-4 bg-slate-50 border-none rounded-2xl text-sm font-bold text-[#002060] focus:ring-2 focus:ring-[#e98404] transition-all"
+                        >
+                          <option value="==">is</option>
+                          <option value="!=">is not</option>
+                          <option value="contains">contains</option>
+                          <option value="starts_with">starts with</option>
+                          <option value="is_empty">is empty</option>
+                        </select>
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Value</label>
+                        <input 
+                          type="text" 
+                          placeholder="e.g. Critical"
+                          value={selectedNode.config?.value || ''}
+                          onChange={(e) => {
+                            const newLogic = selectedWorkflow.logic.map((n: any) => 
+                              n.id === selectedNodeId ? { ...n, config: { ...n.config, value: e.target.value } } : n
+                            );
+                            setSelectedWorkflow({ ...selectedWorkflow, logic: newLogic });
+                          }}
+                          className="w-full p-4 bg-slate-50 border-none rounded-2xl text-sm font-bold text-[#002060] focus:ring-2 focus:ring-[#e98404] transition-all"
+                        />
+                      </div>
                     </div>
                   )}
-                  
-                  <motion.button 
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.9 }}
-                    className="w-16 h-16 rounded-full bg-[#002060] text-white shadow-xl flex items-center justify-center hover:bg-[#e98404] transition-all"
-                  >
-                    <Plus size={32} />
-                  </motion.button>
+
+                  {selectedNode.type === 'api' && (
+                    <div className="space-y-4 pt-4 border-t border-slate-100">
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Endpoint URL</label>
+                        <input 
+                          type="text" 
+                          placeholder="https://api.example.com/v1/..."
+                          value={selectedNode.config?.endpoint || ''}
+                          onChange={(e) => {
+                            const newLogic = selectedWorkflow.logic.map((n: any) => 
+                              n.id === selectedNodeId ? { ...n, config: { ...n.config, endpoint: e.target.value } } : n
+                            );
+                            setSelectedWorkflow({ ...selectedWorkflow, logic: newLogic });
+                          }}
+                          className="w-full p-4 bg-slate-50 border-none rounded-2xl text-sm font-bold text-[#002060] focus:ring-2 focus:ring-[#e98404] transition-all"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">HTTP Method</label>
+                        <select 
+                          value={selectedNode.config?.method || 'POST'}
+                          onChange={(e) => {
+                            const newLogic = selectedWorkflow.logic.map((n: any) => 
+                              n.id === selectedNodeId ? { ...n, config: { ...n.config, method: e.target.value } } : n
+                            );
+                            setSelectedWorkflow({ ...selectedWorkflow, logic: newLogic });
+                          }}
+                          className="w-full p-4 bg-slate-50 border-none rounded-2xl text-sm font-bold text-[#002060] focus:ring-2 focus:ring-[#e98404] transition-all"
+                        >
+                          <option value="GET">GET</option>
+                          <option value="POST">POST</option>
+                          <option value="PUT">PUT</option>
+                          <option value="DELETE">DELETE</option>
+                        </select>
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedNode.type === 'mail' && (
+                    <div className="space-y-4 pt-4 border-t border-slate-100">
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">To</label>
+                        <input 
+                          type="text" 
+                          placeholder="e.g. {{caller_email}}"
+                          value={selectedNode.config?.to || ''}
+                          onChange={(e) => {
+                            const newLogic = selectedWorkflow.logic.map((n: any) => 
+                              n.id === selectedNodeId ? { ...n, config: { ...n.config, to: e.target.value } } : n
+                            );
+                            setSelectedWorkflow({ ...selectedWorkflow, logic: newLogic });
+                          }}
+                          className="w-full p-4 bg-slate-50 border-none rounded-2xl text-sm font-bold text-[#002060] focus:ring-2 focus:ring-[#e98404] transition-all"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Subject</label>
+                        <input 
+                          type="text" 
+                          value={selectedNode.config?.subject || ''}
+                          onChange={(e) => {
+                            const newLogic = selectedWorkflow.logic.map((n: any) => 
+                              n.id === selectedNodeId ? { ...n, config: { ...n.config, subject: e.target.value } } : n
+                            );
+                            setSelectedWorkflow({ ...selectedWorkflow, logic: newLogic });
+                          }}
+                          className="w-full p-4 bg-slate-50 border-none rounded-2xl text-sm font-bold text-[#002060] focus:ring-2 focus:ring-[#e98404] transition-all"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedNode.type === 'condition' && (
+                    <div className="space-y-4 pt-4 border-t border-slate-100">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Field</label>
+                          <select 
+                            value={selectedNode.config?.field || ''}
+                            onChange={(e) => {
+                              const newLogic = selectedWorkflow.logic.map((n: any) => 
+                                n.id === selectedNodeId ? { ...n, config: { ...n.config, field: e.target.value } } : n
+                              );
+                              setSelectedWorkflow({ ...selectedWorkflow, logic: newLogic });
+                            }}
+                            className="w-full p-4 bg-slate-50 border-none rounded-2xl text-sm font-bold text-[#002060] focus:ring-2 focus:ring-[#e98404] transition-all"
+                          >
+                            <option value="priority">Priority</option>
+                            <option value="category">Category</option>
+                            <option value="state">State</option>
+                          </select>
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Operator</label>
+                          <select 
+                            value={selectedNode.config?.operator || ''}
+                            onChange={(e) => {
+                              const newLogic = selectedWorkflow.logic.map((n: any) => 
+                                n.id === selectedNodeId ? { ...n, config: { ...n.config, operator: e.target.value } } : n
+                              );
+                              setSelectedWorkflow({ ...selectedWorkflow, logic: newLogic });
+                            }}
+                            className="w-full p-4 bg-slate-50 border-none rounded-2xl text-sm font-bold text-[#002060] focus:ring-2 focus:ring-[#e98404] transition-all"
+                          >
+                            <option value="equals">Equals</option>
+                            <option value="contains">Contains</option>
+                            <option value="exists">Exists</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedNode.type === 'approval' && (
+                    <div className="space-y-4 pt-4 border-t border-slate-100">
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Approver Group</label>
+                        <select 
+                          value={selectedNode.config?.approverGroup || ''}
+                          onChange={(e) => {
+                            const newLogic = selectedWorkflow.logic.map((n: any) => 
+                              n.id === selectedNodeId ? { ...n, config: { ...n.config, approverGroup: e.target.value } } : n
+                            );
+                            setSelectedWorkflow({ ...selectedWorkflow, logic: newLogic });
+                          }}
+                          className="w-full p-4 bg-slate-50 border-none rounded-2xl text-sm font-bold text-[#002060] focus:ring-2 focus:ring-[#e98404] transition-all"
+                        >
+                          <option value="it_managers">IT Managers</option>
+                          <option value="security_team">Security Team</option>
+                          <option value="hr_admins">HR Admins</option>
+                        </select>
+                      </div>
+                    </div>
+                  )}
                 </div>
-             </div>
+              </motion.div>
+            )}
           </div>
         </div>
       );
@@ -869,6 +1517,119 @@ export default function App() {
     };
 
     switch (activeTab) {
+      case 'portal':
+        return (
+          <div className="space-y-12 pb-20 max-w-7xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="relative h-80 rounded-[3rem] overflow-hidden shadow-2xl group">
+              <img 
+                src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=2000" 
+                alt="Portal Hero" 
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000"
+                referrerPolicy="no-referrer"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#002060] via-[#002060]/80 to-transparent flex flex-col justify-center px-16">
+                <motion.div 
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="space-y-4"
+                >
+                  <h1 className="text-5xl font-black text-white tracking-tighter leading-none">How can we help you today?</h1>
+                  <p className="text-white/60 text-lg font-bold max-w-md">Search our knowledge base or request a service from our catalog.</p>
+                  <div className="relative max-w-xl mt-8">
+                    <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-white/40" size={20} />
+                    <input 
+                      type="text" 
+                      placeholder="Search for services, articles, or tickets..."
+                      className="w-full pl-14 pr-8 py-5 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl text-white placeholder:text-white/30 focus:outline-none focus:bg-white/20 transition-all text-sm font-bold"
+                    />
+                  </div>
+                </motion.div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {[
+                { title: 'Report an Issue', desc: 'Something is broken or not working as expected.', icon: AlertTriangle, color: 'rose', action: () => { setActiveTab('incidents'); setIsCreating(true); } },
+                { title: 'Request a Service', desc: 'Order new hardware, software, or access.', icon: ShoppingCart, color: 'emerald', action: () => setActiveTab('catalog') },
+                { title: 'Knowledge Base', desc: 'Find answers and troubleshooting guides.', icon: Globe, color: 'blue', action: () => alert('Knowledge Base coming soon') }
+              ].map((card, i) => (
+                <motion.div
+                  key={card.title}
+                  onClick={card.action}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.1 }}
+                  className="sandeza-card p-10 border-none shadow-strong bg-white/80 backdrop-blur-xl hover:shadow-hover transition-all group cursor-pointer text-center"
+                >
+                  <div className={`w-20 h-20 rounded-[2rem] bg-${card.color}-50 text-${card.color}-500 flex items-center justify-center mx-auto mb-8 group-hover:bg-${card.color}-500 group-hover:text-white transition-all shadow-sm`}>
+                    <card.icon size={32} />
+                  </div>
+                  <h3 className="text-2xl font-black text-[#002060] mb-3 group-hover:text-[#e98404] transition-colors">{card.title}</h3>
+                  <p className="text-sm font-bold text-slate-400 leading-relaxed">{card.desc}</p>
+                </motion.div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+              <div className="lg:col-span-2 space-y-8">
+                <div className="flex items-center justify-between px-2">
+                  <h2 className="text-xl font-black text-[#002060] uppercase tracking-widest">My Recent Requests</h2>
+                  <button onClick={() => setActiveTab('requests')} className="text-xs font-black text-[#e98404] uppercase tracking-widest hover:underline">View All</button>
+                </div>
+                <div className="space-y-4">
+                  {[
+                    { id: 'REQ001245', title: 'MacBook Pro M3 Upgrade', status: 'In Progress', date: '2 hours ago' },
+                    { id: 'INC009821', title: 'VPN Connection Issues', status: 'Resolved', date: 'Yesterday' },
+                    { id: 'REQ001198', title: 'Adobe Creative Cloud Access', status: 'Approved', date: '3 days ago' }
+                  ].map(req => (
+                    <div key={req.id} className="p-6 bg-white rounded-[2.5rem] shadow-soft border border-slate-100 flex items-center justify-between hover:border-[#e98404] transition-all group">
+                      <div className="flex items-center gap-6">
+                        <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-400 group-hover:bg-[#002060] group-hover:text-white transition-all">
+                          {req.id.startsWith('REQ') ? <ShoppingCart size={20} /> : <Ticket size={20} />}
+                        </div>
+                        <div>
+                          <p className="text-sm font-black text-[#002060]">{req.title}</p>
+                          <div className="flex items-center gap-3 mt-1">
+                            <span className="text-[10px] font-black text-[#e98404] uppercase tracking-widest">{req.id}</span>
+                            <span className="text-[10px] font-bold text-slate-300">•</span>
+                            <span className="text-[10px] font-bold text-slate-400">{req.date}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <span className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest ${
+                        req.status === 'Resolved' ? 'bg-emerald-50 text-emerald-600' :
+                        req.status === 'In Progress' ? 'bg-blue-50 text-blue-600' :
+                        'bg-orange-50 text-orange-600'
+                      }`}>
+                        {req.status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-8">
+                <h2 className="text-xl font-black text-[#002060] uppercase tracking-widest px-2">Popular Articles</h2>
+                <div className="sandeza-card p-8 border-none shadow-strong bg-white/80 backdrop-blur-xl space-y-6">
+                  {[
+                    'How to reset your SSO password',
+                    'Setting up MFA on your mobile device',
+                    'Remote work security guidelines',
+                    'Ordering office supplies via catalog'
+                  ].map((article, i) => (
+                    <div key={i} className="flex items-start gap-4 group cursor-pointer">
+                      <div className="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center text-slate-300 group-hover:bg-[#e98404] group-hover:text-white transition-all shrink-0">
+                        <FileText size={14} />
+                      </div>
+                      <p className="text-xs font-bold text-slate-600 group-hover:text-[#002060] transition-colors leading-relaxed">{article}</p>
+                    </div>
+                  ))}
+                  <button className="w-full py-4 bg-slate-50 text-slate-400 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#002060] hover:text-white transition-all">Browse Knowledge Base</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
       case 'dashboard':
         return <Dashboard incidents={incidents} onAction={handleDashboardAction} />;
       case 'incidents':
@@ -1013,8 +1774,468 @@ export default function App() {
           />
         );
       case 'appengine':
+        if (isEditingApp && selectedApp) {
+          return (
+            <div className="space-y-10 pb-20 max-w-7xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <button 
+                    onClick={() => setIsEditingApp(false)}
+                    className="p-3 bg-white rounded-2xl border border-slate-100 text-slate-400 hover:text-[#002060] transition-all shadow-soft"
+                  >
+                    <ChevronLeft size={20} />
+                  </button>
+                  <div>
+                    <h1 className="text-3xl font-black text-[#002060] tracking-tight">App Engine Studio</h1>
+                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Editing: {selectedApp.name}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-4">
+                  <button className="btn-secondary px-6 py-4 text-xs font-black uppercase tracking-widest">Preview App</button>
+                  <button className="btn-primary px-8 py-4 text-sm font-black uppercase tracking-widest">Publish Changes</button>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 border-b border-slate-100 pb-4">
+                {[
+                  { id: 'overview', label: 'Overview', icon: Layout },
+                  { id: 'tables', label: 'Data Models', icon: Database },
+                  { id: 'flows', label: 'Workflows', icon: Workflow },
+                  { id: 'ui', label: 'User Experience', icon: Globe }
+                ].map(tab => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveAppStudioTab(tab.id as any)}
+                    className={`px-6 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-3 ${
+                      activeAppStudioTab === tab.id 
+                        ? 'bg-[#002060] text-white shadow-lg' 
+                        : 'bg-white text-slate-400 hover:bg-slate-50 border border-slate-100'
+                    }`}
+                  >
+                    <tab.icon size={14} />
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              {activeAppStudioTab === 'overview' && (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                  <div className="lg:col-span-2 space-y-8">
+                    <div className="sandeza-card p-10 bg-white shadow-strong border-none">
+                      <div className="flex items-center justify-between mb-10">
+                        <h3 className="text-xl font-black text-[#002060] tracking-tight">Application Components</h3>
+                        <button className="btn-secondary px-4 py-2 text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                          <Plus size={14} />
+                          Add Component
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {[
+                          { title: 'Data Models', desc: 'Define tables and fields', icon: Database, color: 'bg-blue-500', count: 4, tab: 'tables' },
+                          { title: 'Workflows', desc: 'Automate business logic', icon: Workflow, color: 'bg-emerald-500', count: 2, tab: 'flows' },
+                          { title: 'User Interfaces', desc: 'Build forms and portals', icon: Layout, color: 'bg-purple-500', count: 3, tab: 'ui' },
+                          { title: 'Security', desc: 'Manage roles and ACLs', icon: Shield, color: 'bg-orange-500', count: 1, tab: 'overview' }
+                        ].map(comp => (
+                          <div 
+                            key={comp.title} 
+                            onClick={() => setActiveAppStudioTab(comp.tab as any)}
+                            className="p-8 bg-slate-50 rounded-[2rem] border border-slate-100 hover:border-[#e98404] hover:shadow-soft transition-all cursor-pointer group"
+                          >
+                            <div className="flex items-start justify-between mb-6">
+                              <div className={`w-14 h-14 rounded-2xl ${comp.color} text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform`}>
+                                <comp.icon size={28} />
+                              </div>
+                              <span className="text-2xl font-black text-[#002060]/20">{comp.count}</span>
+                            </div>
+                            <h4 className="text-lg font-black text-[#002060] mb-2">{comp.title}</h4>
+                            <p className="text-xs font-bold text-slate-400 leading-relaxed">{comp.desc}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-8">
+                    <div className="sandeza-card p-8 bg-white shadow-strong border-none">
+                      <h3 className="text-xs font-black text-[#002060] uppercase tracking-widest mb-6">App Properties</h3>
+                      <div className="space-y-6">
+                        <div className="space-y-2">
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Application Name</label>
+                          <input 
+                            type="text" 
+                            value={selectedApp.name}
+                            onChange={(e) => setSelectedApp({ ...selectedApp, name: e.target.value })}
+                            className="w-full p-4 bg-slate-50 border-none rounded-2xl text-sm font-bold text-[#002060] focus:ring-2 focus:ring-[#e98404] transition-all"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Status</label>
+                          <select 
+                            value={selectedApp.status}
+                            onChange={(e) => setSelectedApp({ ...selectedApp, status: e.target.value })}
+                            className="w-full p-4 bg-slate-50 border-none rounded-2xl text-sm font-bold text-[#002060] focus:ring-2 focus:ring-[#e98404] transition-all"
+                          >
+                            <option value="Development">Development</option>
+                            <option value="Staging">Staging</option>
+                            <option value="Production">Production</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {activeAppStudioTab === 'tables' && (
+                <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-500">
+                  <div className="sandeza-card p-10 bg-white shadow-strong border-none">
+                    <div className="flex items-center justify-between mb-10">
+                      <div>
+                        <h3 className="text-xl font-black text-[#002060] tracking-tight">Table Builder</h3>
+                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Define your data schema</p>
+                      </div>
+                      <button 
+                        onClick={() => {
+                          const newTable = {
+                            id: Math.random().toString(36).substr(2, 9),
+                            name: 'New Table',
+                            fields: [{ id: 'f' + Date.now(), name: 'Sys ID', type: 'String', length: 32 }]
+                          };
+                          setAppTables([...appTables, newTable]);
+                        }}
+                        className="btn-primary px-6 py-3 text-[10px] font-black uppercase tracking-widest flex items-center gap-2"
+                      >
+                        <Plus size={14} />
+                        Add New Table
+                      </button>
+                    </div>
+
+                    <div className="space-y-6">
+                      {appTables.map(table => (
+                        <div key={table.id} className="p-6 bg-slate-50 rounded-3xl border border-slate-100 hover:border-[#e98404] transition-all group">
+                          <div className="flex items-center justify-between mb-6">
+                            <div className="flex items-center gap-4">
+                              <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-[#002060] shadow-sm">
+                                <Database size={24} />
+                              </div>
+                              <div>
+                                <input 
+                                  type="text" 
+                                  value={table.name}
+                                  onChange={(e) => {
+                                    setAppTables(appTables.map(t => t.id === table.id ? { ...t, name: e.target.value } : t));
+                                  }}
+                                  className="text-lg font-black text-[#002060] bg-transparent border-none focus:ring-0 p-0"
+                                />
+                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">u_{table.name.toLowerCase().replace(/\s+/g, '_')}</p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button 
+                                onClick={() => {
+                                  setAppTables(appTables.filter(t => t.id !== table.id));
+                                }}
+                                className="p-3 bg-white rounded-xl text-slate-400 hover:text-rose-500 transition-colors shadow-sm"
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            </div>
+                          </div>
+                          
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            {table.fields.map((field: any) => (
+                              <div key={field.id} className="p-4 bg-white rounded-2xl border border-slate-100 shadow-sm relative group/field">
+                                <button 
+                                  onClick={() => {
+                                    const newFields = table.fields.filter((f: any) => f.id !== field.id);
+                                    setAppTables(appTables.map(t => t.id === table.id ? { ...t, fields: newFields } : t));
+                                  }}
+                                  className="absolute -right-2 -top-2 w-6 h-6 bg-rose-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover/field:opacity-100 transition-opacity shadow-lg"
+                                >
+                                  <X size={10} />
+                                </button>
+                                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">{field.type}</p>
+                                <p className="text-sm font-black text-[#002060]">{field.name}</p>
+                                {field.length && <p className="text-[8px] font-bold text-slate-300">Length: {field.length}</p>}
+                                {field.table && <p className="text-[8px] font-bold text-slate-300">Ref: {field.table}</p>}
+                              </div>
+                            ))}
+                            <button 
+                              onClick={() => {
+                                const newField = { id: 'f' + Date.now(), name: 'New Field', type: 'String', length: 100 };
+                                const newFields = [...table.fields, newField];
+                                setAppTables(appTables.map(t => t.id === table.id ? { ...t, fields: newFields } : t));
+                              }}
+                              className="p-4 bg-white border-2 border-dashed border-slate-200 rounded-2xl flex items-center justify-center text-slate-300 hover:border-[#e98404] hover:text-[#e98404] transition-all"
+                            >
+                              <Plus size={20} />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {activeAppStudioTab === 'flows' && (
+                <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-500">
+                  <div className="sandeza-card p-10 bg-white shadow-strong border-none">
+                    <div className="flex items-center justify-between mb-10">
+                      <div>
+                        <h3 className="text-xl font-black text-[#002060] tracking-tight">Flow Designer</h3>
+                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Automate your application logic</p>
+                      </div>
+                      <button className="btn-primary px-6 py-3 text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                        <Plus size={14} />
+                        Create New Flow
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {[
+                        { name: 'Auto-Assign Asset', trigger: 'Record Created', status: 'Active' },
+                        { name: 'Approval Notification', trigger: 'Record Updated', status: 'Draft' }
+                      ].map(flow => (
+                        <div key={flow.name} className="p-8 bg-slate-50 rounded-[2rem] border border-slate-100 hover:border-[#e98404] transition-all group cursor-pointer">
+                          <div className="flex items-start justify-between mb-6">
+                            <div className="w-14 h-14 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-lg">
+                              <Workflow size={28} />
+                            </div>
+                            <span className={`px-3 py-1 rounded-full text-[8px] font-black uppercase tracking-widest ${
+                              flow.status === 'Active' ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-200 text-slate-500'
+                            }`}>
+                              {flow.status}
+                            </span>
+                          </div>
+                          <h4 className="text-lg font-black text-[#002060] mb-1">{flow.name}</h4>
+                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6">Trigger: {flow.trigger}</p>
+                          <button className="text-[10px] font-black text-[#e98404] uppercase tracking-widest hover:underline">Open in Flow Designer</button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {activeAppStudioTab === 'ui' && (
+                <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-500">
+                  <div className="sandeza-card p-10 bg-white shadow-strong border-none">
+                    <div className="flex items-center justify-between mb-10">
+                      <div>
+                        <h3 className="text-xl font-black text-[#002060] tracking-tight">UI Builder</h3>
+                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Design forms and portals</p>
+                      </div>
+                      <button 
+                        onClick={() => {
+                          const newForm = {
+                            id: Math.random().toString(36).substr(2, 9),
+                            name: 'New Form',
+                            fields: []
+                          };
+                          setAppForms([...appForms, newForm]);
+                        }}
+                        className="btn-primary px-6 py-3 text-[10px] font-black uppercase tracking-widest flex items-center gap-2"
+                      >
+                        <Plus size={14} />
+                        Create Page
+                      </button>
+                    </div>                    <div className="space-y-12">
+                      <div className="p-10 bg-slate-900 rounded-[3rem] text-white shadow-2xl relative overflow-hidden">
+                        <div className="absolute top-0 right-0 p-12 opacity-10">
+                          <Layout size={140} />
+                        </div>
+                        <div className="relative z-10">
+                          <h3 className="text-3xl font-black tracking-tighter mb-2">Visual Page Designer</h3>
+                          <p className="text-white/50 text-xs font-bold uppercase tracking-[0.2em]">Drag and drop components to build custom interfaces</p>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+                        <div className="lg:col-span-2 space-y-8">
+                          {appForms.map(form => (
+                            <div key={form.id} className="p-8 bg-white rounded-[2.5rem] border border-slate-100 shadow-strong group/form hover:border-[#e98404] transition-all">
+                              <div className="flex items-center justify-between mb-8">
+                                <div className="flex items-center gap-5">
+                                  <div className="w-14 h-14 rounded-2xl bg-[#002060] text-white flex items-center justify-center shadow-lg group-hover/form:bg-[#e98404] transition-colors">
+                                    <FileText size={28} />
+                                  </div>
+                                  <div>
+                                    <input 
+                                      type="text" 
+                                      value={form.name}
+                                      onChange={(e) => {
+                                        setAppForms(appForms.map(f => f.id === form.id ? { ...f, name: e.target.value } : f));
+                                      }}
+                                      className="text-xl font-black text-[#002060] bg-transparent border-none focus:ring-0 p-0"
+                                    />
+                                    <div className="flex items-center gap-2 mt-1">
+                                      <span className="text-[9px] font-black text-[#e98404] uppercase tracking-widest">ID: {form.id}</span>
+                                      <span className="text-[9px] font-bold text-slate-300">•</span>
+                                      <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Type: Record Form</span>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <button className="p-3 bg-slate-50 rounded-xl text-slate-400 hover:text-[#002060] transition-colors">
+                                    <Settings2 size={18} />
+                                  </button>
+                                  <button 
+                                    onClick={() => setAppForms(appForms.filter(f => f.id !== form.id))}
+                                    className="p-3 bg-slate-50 rounded-xl text-slate-400 hover:text-rose-500 transition-colors"
+                                  >
+                                    <Trash2 size={18} />
+                                  </button>
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                                <div className="space-y-6">
+                                  <div className="flex items-center justify-between px-1">
+                                    <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Canvas Layout</h4>
+                                    <span className="text-[9px] font-bold text-slate-300">{form.fields.length} Components</span>
+                                  </div>
+                                  <div className="space-y-3 p-6 bg-slate-50 rounded-[2rem] border border-slate-100 shadow-inner min-h-[250px]">
+                                    {form.fields.map((field: any) => (
+                                      <div key={field.id} className="p-4 bg-white rounded-2xl border border-slate-100 flex items-center justify-between group/field shadow-sm hover:border-[#e98404] transition-all cursor-move">
+                                        <div className="flex items-center gap-4">
+                                          <div className="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center text-slate-300 group-hover/field:text-[#e98404] transition-colors">
+                                            <Layout size={14} />
+                                          </div>
+                                          <div>
+                                            <p className="text-xs font-black text-[#002060]">{field.label}</p>
+                                            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{field.type}</p>
+                                          </div>
+                                        </div>
+                                        <button 
+                                          onClick={() => {
+                                            const newFields = form.fields.filter((f: any) => f.id !== field.id);
+                                            setAppForms(appForms.map(f => f.id === form.id ? { ...f, fields: newFields } : f));
+                                          }}
+                                          className="text-slate-200 hover:text-rose-500 opacity-0 group-hover/field:opacity-100 transition-all"
+                                        >
+                                          <X size={14} />
+                                        </button>
+                                      </div>
+                                    ))}
+                                    <button 
+                                      onClick={() => {
+                                        const newField = { id: 'ff' + Date.now(), label: 'New Field', type: 'text' };
+                                        const newFields = [...form.fields, newField];
+                                        setAppForms(appForms.map(f => f.id === form.id ? { ...f, fields: newFields } : f));
+                                      }}
+                                      className="w-full p-6 border-2 border-dashed border-slate-200 rounded-2xl flex flex-col items-center justify-center gap-2 text-slate-300 hover:border-[#e98404] hover:text-[#e98404] transition-all bg-white/50"
+                                    >
+                                      <Plus size={20} />
+                                      <span className="text-[10px] font-black uppercase tracking-widest">Drop Component Here</span>
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div className="space-y-6">
+                                  <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Live Preview</h4>
+                                  <div className="p-8 bg-white rounded-[2rem] border border-slate-100 shadow-xl space-y-6 relative overflow-hidden">
+                                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#002060] to-[#e98404]" />
+                                    {form.fields.map((field: any) => (
+                                      <div key={field.id} className="space-y-2">
+                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{field.label}</label>
+                                        {field.type === 'dropdown' ? (
+                                          <select className="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl text-xs font-black text-[#002060] focus:ring-2 focus:ring-[#e98404]/20 focus:outline-none transition-all">
+                                            {field.options?.map((opt: string) => <option key={opt}>{opt}</option>)}
+                                          </select>
+                                        ) : (
+                                          <input type="text" className="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl text-xs font-black text-[#002060] focus:ring-2 focus:ring-[#e98404]/20 focus:outline-none transition-all" placeholder={`Enter ${field.label.toLowerCase()}...`} />
+                                        )}
+                                      </div>
+                                    ))}
+                                    {form.fields.length === 0 && (
+                                      <div className="text-center py-16 text-slate-200 flex flex-col items-center gap-4">
+                                        <Layout size={40} className="opacity-20" />
+                                        <p className="text-xs font-bold italic">Canvas is empty. Add components to begin.</p>
+                                      </div>
+                                    )}
+                                    <button className="w-full py-5 bg-[#002060] text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-[#002060]/20 hover:bg-[#003080] transition-all">
+                                      Submit Request
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="space-y-8">
+                          <div className="sandeza-card p-8 border-none shadow-strong bg-white/80 backdrop-blur-xl">
+                            <h3 className="text-xs font-black text-[#002060] uppercase tracking-widest mb-8 flex items-center gap-3">
+                              <Box size={18} className="text-[#e98404]" />
+                              Widget Gallery
+                            </h3>
+                            <div className="grid grid-cols-1 gap-4">
+                              {[
+                                { name: 'Data Table', icon: List, desc: 'Dynamic record listing' },
+                                { name: 'Input Form', icon: FileText, desc: 'User data collection' },
+                                { name: 'Analytics', icon: Activity, desc: 'Real-time data visualization' },
+                                { name: 'Action Button', icon: Zap, desc: 'Trigger complex flows' },
+                                { name: 'Media Gallery', icon: Globe, desc: 'Asset management' },
+                                { name: 'User Profile', icon: Users, desc: 'Identity display' }
+                              ].map(comp => (
+                                <motion.div 
+                                  key={comp.name} 
+                                  whileHover={{ x: 5 }}
+                                  onClick={() => {
+                                    if (appForms.length > 0) {
+                                      const formToUpdate = appForms[0];
+                                      const newField = { id: 'ff' + Date.now(), label: comp.name, type: comp.name === 'Data Table' ? 'table' : comp.name === 'Input Form' ? 'text' : comp.name === 'Action Button' ? 'button' : 'text' };
+                                      const newFields = [...formToUpdate.fields, newField];
+                                      setAppForms(appForms.map(f => f.id === formToUpdate.id ? { ...f, fields: newFields } : f));
+                                    }
+                                  }}
+                                  className="p-5 bg-slate-50/50 border border-slate-100 rounded-[1.5rem] flex items-center gap-5 cursor-pointer hover:bg-white hover:border-[#e98404] hover:shadow-soft transition-all group"
+                                >
+                                  <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-slate-400 group-hover:bg-[#002060] group-hover:text-white shadow-sm transition-all">
+                                    <comp.icon size={20} />
+                                  </div>
+                                  <div>
+                                    <p className="text-xs font-black text-[#002060]">{comp.name}</p>
+                                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{comp.desc}</p>
+                                  </div>
+                                </motion.div>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="sandeza-card p-8 border-none shadow-strong bg-white/80 backdrop-blur-xl">
+                            <h3 className="text-xs font-black text-[#002060] uppercase tracking-widest mb-8 flex items-center gap-3">
+                              <Shield size={18} className="text-[#e98404]" />
+                              Security Context
+                            </h3>
+                            <div className="space-y-4">
+                              <div className="p-5 bg-blue-50/50 border border-blue-100 rounded-2xl">
+                                <p className="text-[10px] font-black text-blue-700 uppercase tracking-widest mb-1">Role Restriction</p>
+                                <p className="text-[11px] font-bold text-blue-900/70">Only users with <span className="text-blue-900 font-black">ITIL</span> role can view this page.</p>
+                              </div>
+                              <button className="w-full flex items-center justify-between p-5 bg-slate-50 border border-slate-100 text-slate-600 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-white hover:border-[#e98404] transition-all group">
+                                <div className="flex items-center gap-3">
+                                  <Database size={18} />
+                                  Connect Data Source
+                                </div>
+                                <Plus size={14} className="opacity-0 group-hover:opacity-100 transition-opacity" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        }
+
         return (
-          <div className="space-y-10 pb-20 max-w-7xl mx-auto">
+          <div className="space-y-10 pb-20 max-w-7xl mx-auto animate-in fade-in duration-500">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
               <div className="space-y-2">
                 <motion.div 
@@ -1032,7 +2253,18 @@ export default function App() {
               </div>
               <div className="flex items-center gap-4">
                 <button 
-                  onClick={() => setIsCreating(true)}
+                  onClick={() => {
+                    const newApp = {
+                      id: Math.random().toString(36).substr(2, 9),
+                      name: 'New Application',
+                      status: 'Development',
+                      users: 0,
+                      lastUpdate: 'Just now'
+                    };
+                    setApplications([...applications, newApp]);
+                    setSelectedApp(newApp);
+                    setIsEditingApp(true);
+                  }}
                   className="btn-secondary shadow-strong px-8 py-4 text-sm font-black uppercase tracking-widest flex items-center gap-3"
                 >
                   <Plus size={20} strokeWidth={3} />
@@ -1062,7 +2294,15 @@ export default function App() {
                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter mb-4">{app.users} Active Users</p>
                         <div className="flex items-center justify-between pt-4 border-t border-slate-100">
                           <span className="text-[9px] font-bold text-slate-300">Updated {app.lastUpdate}</span>
-                          <button className="text-[9px] font-black text-[#e98404] uppercase tracking-widest hover:underline">Edit App</button>
+                          <button 
+                            onClick={() => {
+                              setSelectedApp(app);
+                              setIsEditingApp(true);
+                            }}
+                            className="text-[9px] font-black text-[#e98404] uppercase tracking-widest hover:underline"
+                          >
+                            Edit App
+                          </button>
                         </div>
                       </div>
                     ))}
@@ -1408,11 +2648,20 @@ export default function App() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                           <div className="space-y-3">
                             <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Instance Name</label>
-                            <input type="text" defaultValue="Sandeza Production" className="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl focus:outline-none focus:border-[#e98404] font-bold text-[#002060]" />
+                            <input 
+                              type="text" 
+                              value={instanceName} 
+                              onChange={(e) => setInstanceName(e.target.value)}
+                              className="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl focus:outline-none focus:border-[#e98404] font-bold text-[#002060]" 
+                            />
                           </div>
                           <div className="space-y-3">
                             <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Time Zone</label>
-                            <select className="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl focus:outline-none focus:border-[#e98404] font-bold text-[#002060]">
+                            <select 
+                              value={timeZone}
+                              onChange={(e) => setTimeZone(e.target.value)}
+                              className="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl focus:outline-none focus:border-[#e98404] font-bold text-[#002060]"
+                            >
                               <option>UTC (Coordinated Universal Time)</option>
                               <option>EST (Eastern Standard Time)</option>
                               <option>PST (Pacific Standard Time)</option>
@@ -1423,19 +2672,71 @@ export default function App() {
                         <div className="space-y-6 pt-8 border-t border-slate-50">
                           <div className="flex items-center justify-between">
                             <h4 className="text-sm font-black text-[#002060] uppercase tracking-widest">Assignment Groups</h4>
-                            <button className="text-[10px] font-black text-[#e98404] uppercase tracking-widest hover:underline">+ Add Group</button>
+                            <button 
+                              onClick={() => {
+                                const name = prompt('Enter new assignment group name:');
+                                if (name && !assignmentGroups.includes(name)) {
+                                  setAssignmentGroups([...assignmentGroups, name]);
+                                }
+                              }}
+                              className="text-[10px] font-black text-[#e98404] uppercase tracking-widest hover:underline"
+                            >
+                              + Add Group
+                            </button>
                           </div>
                           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                            {ASSIGNMENT_GROUPS.map(group => (
+                            {assignmentGroups.map(group => (
                               <div key={group} className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between group">
                                 <span className="text-xs font-bold text-[#002060]">{group}</span>
-                                <button className="text-slate-300 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-all">
+                                <button 
+                                  onClick={() => setAssignmentGroups(assignmentGroups.filter(g => g !== group))}
+                                  className="text-slate-300 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-all"
+                                >
                                   <X size={14} />
                                 </button>
                               </div>
                             ))}
                           </div>
                         </div>
+
+                        <div className="space-y-6 pt-8 border-t border-slate-50">
+                          <div className="flex items-center justify-between">
+                            <h4 className="text-sm font-black text-[#002060] uppercase tracking-widest">Distribution Lists (DLs)</h4>
+                            <button 
+                              onClick={() => {
+                                const name = prompt('Enter new DL email address:');
+                                if (name && !distributionLists.find(dl => dl.name === name)) {
+                                  setDistributionLists([...distributionLists, { name, members: 1 }]);
+                                }
+                              }}
+                              className="text-[10px] font-black text-[#e98404] uppercase tracking-widest hover:underline"
+                            >
+                              + Create DL
+                            </button>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {distributionLists.map(dl => (
+                              <div key={dl.name} className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between group">
+                                <div className="flex items-center gap-3">
+                                  <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center text-slate-400 shadow-sm">
+                                    <Mail size={14} />
+                                  </div>
+                                  <div>
+                                    <p className="text-xs font-bold text-[#002060]">{dl.name}</p>
+                                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{dl.members} Members</p>
+                                  </div>
+                                </div>
+                                <button 
+                                  onClick={() => setDistributionLists(distributionLists.filter(d => d.name !== dl.name))}
+                                  className="text-slate-300 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-all"
+                                >
+                                  <X size={14} />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
                         <div className="space-y-3">
                           <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">System Banner Message</label>
                           <textarea rows={3} defaultValue="Welcome to the Sandeza Enterprise Platform. All systems are operating within normal parameters." className="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl focus:outline-none focus:border-[#e98404] font-bold text-[#002060] resize-none" />
@@ -1444,164 +2745,401 @@ export default function App() {
                     )}
 
                     {activeSettingsTab === 'integrations' && (
-                      <div className="space-y-6">
-                        {selectedIntegration ? (
-                          <motion.div 
-                            initial={{ opacity: 0, x: 20 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            className="space-y-8"
-                          >
-                            <div className="flex items-center justify-between">
-                              <button 
-                                onClick={() => setSelectedIntegration(null)}
-                                className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-[#002060] transition-colors"
-                              >
-                                <ChevronLeft size={14} />
-                                Back to Integrations
-                              </button>
-                              <div className="flex items-center gap-3">
-                                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                                <span className="text-[10px] font-black text-emerald-500 uppercase tracking-widest">Active Connection</span>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-6 p-8 bg-[#002060] rounded-[2.5rem] text-white shadow-xl">
-                              <div className="w-16 h-16 rounded-3xl bg-white/10 flex items-center justify-center backdrop-blur-md">
-                                <selectedIntegration.icon size={32} />
-                              </div>
-                              <div>
-                                <h3 className="text-2xl font-black tracking-tight">{selectedIntegration.name} Configuration</h3>
-                                <p className="text-white/60 text-xs font-bold uppercase tracking-widest">Enterprise API Endpoint: v2.4.1</p>
-                              </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                              <div className="space-y-3">
-                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                                  <Link size={14} />
-                                  API Endpoint URL
-                                </label>
-                                <input 
-                                  type="text" 
-                                  defaultValue={`https://api.${selectedIntegration.name.toLowerCase().replace(' ', '')}.com/v1`}
-                                  className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl focus:outline-none focus:border-[#e98404] font-bold text-[#002060]" 
-                                />
-                              </div>
-                              <div className="space-y-3">
-                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                                  <Key size={14} />
-                                  API Secret Key
-                                </label>
-                                <div className="relative">
-                                  <input 
-                                    type="password" 
-                                    defaultValue="••••••••••••••••"
-                                    className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl focus:outline-none focus:border-[#e98404] font-bold text-[#002060]" 
-                                  />
-                                  <button className="absolute right-5 top-1/2 -translate-y-1/2 text-[10px] font-black text-[#e98404] uppercase tracking-widest">Show</button>
-                                </div>
-                              </div>
-                              <div className="md:col-span-2 space-y-3">
-                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Authentication Method</label>
-                                <div className="grid grid-cols-3 gap-4">
-                                  {['OAuth 2.0', 'API Key', 'Bearer Token'].map(method => (
-                                    <button 
-                                      key={method}
-                                      className={`p-4 rounded-2xl border font-black text-[10px] uppercase tracking-widest transition-all ${
-                                        method === 'OAuth 2.0' ? 'bg-[#002060] text-white border-[#002060]' : 'bg-white text-slate-400 border-slate-100 hover:border-[#002060]'
-                                      }`}
-                                    >
-                                      {method}
-                                    </button>
-                                  ))}
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="p-6 bg-emerald-50 rounded-3xl border border-emerald-100 flex items-center justify-between">
-                              <div className="flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center">
-                                  <RefreshCw size={20} />
-                                </div>
-                                <div>
-                                  <p className="text-xs font-black text-emerald-700 uppercase tracking-widest">Connection Verified</p>
-                                  <p className="text-[10px] font-bold text-emerald-600/60">Last successful sync: 2 minutes ago</p>
-                                </div>
-                              </div>
-                              <button className="px-6 py-3 bg-white text-emerald-600 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-sm hover:shadow-md transition-all">Test Connection</button>
-                            </div>
-                          </motion.div>
-                        ) : (
-                          <div className="space-y-8">
-                            <div className="sandeza-card p-8 border-none shadow-soft bg-white/50">
-                              <div className="flex items-center justify-between mb-6">
-                                <div>
-                                  <h4 className="text-sm font-black text-[#002060] uppercase tracking-widest">Platform API Keys</h4>
-                                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Manage keys for external access to Sandeza API</p>
-                                </div>
-                                <button className="btn-secondary px-6 py-2 text-[10px]">Generate New Key</button>
-                              </div>
-                              <div className="space-y-3">
-                                <div className="p-4 bg-white rounded-2xl border border-slate-100 flex items-center justify-between group">
-                                  <div className="flex items-center gap-4">
-                                    <div className="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center text-[#002060]">
-                                      <Key size={16} />
-                                    </div>
-                                    <div>
-                                      <p className="text-xs font-bold text-[#002060]">Production_Main_Key</p>
-                                      <p className="text-[9px] font-bold text-slate-300 uppercase tracking-widest">Created 12 days ago • Never expires</p>
-                                    </div>
-                                  </div>
-                                  <div className="flex items-center gap-3">
-                                    <code className="px-3 py-1 bg-slate-50 rounded-lg text-[10px] font-mono text-slate-400">sk_live_••••••••••••••••</code>
-                                    <button className="text-slate-300 hover:text-[#002060] transition-colors"><X size={14} /></button>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="space-y-6">
-                              <h4 className="text-sm font-black text-[#002060] uppercase tracking-widest ml-1">External Integrations</h4>
-                              {[
-                                { name: 'ServiceNow Hub', status: 'Connected', icon: RefreshCw },
-                                { name: 'Azure Active Directory', status: 'Connected', icon: Users },
-                                { name: 'Slack Notifications', status: 'Disconnected', icon: Bell },
-                                { name: 'Splunk SIEM', status: 'Connected', icon: Shield }
-                              ].map(integration => (
-                              <div key={integration.name} className="flex items-center justify-between p-6 bg-slate-50 rounded-3xl border border-slate-100 group hover:border-[#e98404] transition-all">
-                                <div className="flex items-center gap-4">
-                                  <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-[#002060] shadow-sm group-hover:scale-110 transition-transform">
-                                    <integration.icon size={20} />
-                                  </div>
-                                  <div>
-                                    <p className="text-sm font-black text-[#002060]">{integration.name}</p>
-                                    <p className={`text-[9px] font-black uppercase tracking-widest ${integration.status === 'Connected' ? 'text-emerald-500' : 'text-rose-500'}`}>
-                                      {integration.status}
-                                    </p>
-                                  </div>
-                                </div>
-                                <button 
-                                  onClick={() => setSelectedIntegration(integration)}
-                                  className="px-6 py-2 bg-white border border-slate-100 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#002060] hover:text-white hover:border-[#002060] transition-all"
-                                >
-                                  Configure
-                                </button>
-                              </div>
-                            ))}
+                      <div className="space-y-10 animate-in fade-in duration-500">
+                        <div className="p-10 bg-[#002060] rounded-[3rem] text-white shadow-2xl relative overflow-hidden">
+                          <div className="absolute top-0 right-0 p-12 opacity-10">
+                            <Code size={140} />
+                          </div>
+                          <div className="relative z-10">
+                            <h3 className="text-3xl font-black tracking-tighter mb-2">API & Integrations</h3>
+                            <p className="text-white/50 text-xs font-bold uppercase tracking-[0.2em]">Connect your workflows to the world</p>
                           </div>
                         </div>
-                      )}
-                    </div>
-                  )}
 
-                    {activeSettingsTab !== 'general' && activeSettingsTab !== 'integrations' && (
-                      <div className="p-20 flex flex-col items-center justify-center text-center space-y-6">
-                        <div className="w-20 h-20 rounded-full bg-slate-50 flex items-center justify-center text-slate-200">
-                          <Settings2 size={40} />
+                        <div className="grid grid-cols-1 lg:grid-cols-4 gap-10">
+                          <div className="lg:col-span-1 space-y-6">
+                            <div className="sandeza-card p-6 border-none shadow-strong bg-white">
+                              <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-6 px-1">Endpoints</h4>
+                              <div className="space-y-2">
+                                {[
+                                  { method: 'GET', path: '/incidents', color: 'text-emerald-500', desc: 'Retrieve a paginated list of all incidents in the system.', params: [{ name: 'limit', type: 'integer', desc: 'Number of records to return (max 100)' }, { name: 'status', type: 'string', desc: 'Filter by incident status' }] },
+                                  { method: 'POST', path: '/incidents', color: 'text-blue-500', desc: 'Create a new incident.', params: [{ name: 'title', type: 'string', desc: 'Incident title' }, { name: 'description', type: 'string', desc: 'Detailed description' }] },
+                                  { method: 'GET', path: '/users', color: 'text-emerald-500', desc: 'Retrieve a paginated list of users.', params: [{ name: 'limit', type: 'integer', desc: 'Number of records to return' }] },
+                                  { method: 'PATCH', path: '/users/{id}', color: 'text-amber-500', desc: 'Update a specific user.', params: [{ name: 'id', type: 'string', desc: 'User ID' }, { name: 'role', type: 'string', desc: 'New role' }] },
+                                  { method: 'DELETE', path: '/users/{id}', color: 'text-rose-500', desc: 'Delete a specific user.', params: [{ name: 'id', type: 'string', desc: 'User ID' }] },
+                                  { method: 'POST', path: '/workflows/trigger', color: 'text-blue-500', desc: 'Trigger a workflow manually.', params: [{ name: 'workflowId', type: 'string', desc: 'ID of the workflow' }, { name: 'payload', type: 'object', desc: 'Data payload' }] }
+                                ].map((api, idx) => (
+                                  <button 
+                                    key={idx} 
+                                    onClick={() => { setSelectedApiEndpoint(api); setApiResponse(null); }}
+                                    className={`w-full p-3 rounded-xl flex items-center gap-3 transition-all group text-left ${selectedApiEndpoint?.path === api.path && selectedApiEndpoint?.method === api.method ? 'bg-slate-100 border border-slate-200' : 'hover:bg-slate-50'}`}
+                                  >
+                                    <span className={`text-[9px] font-black w-10 ${api.color}`}>{api.method}</span>
+                                    <span className="text-[11px] font-bold text-[#002060] truncate">{api.path}</span>
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+
+                            <div className="sandeza-card p-6 border-none shadow-strong bg-slate-900 text-white">
+                              <h4 className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-6 px-1">Authentication</h4>
+                              <div className="space-y-4">
+                                <div className="p-4 bg-white/5 rounded-2xl border border-white/10">
+                                  <p className="text-[9px] font-black text-white/40 uppercase tracking-widest mb-2">API Key</p>
+                                  <div className="flex items-center justify-between gap-2">
+                                    <code className="text-[10px] font-mono text-emerald-400 truncate">sk_live_51P...x92</code>
+                                    <button className="p-2 hover:bg-white/10 rounded-lg transition-colors">
+                                      <Link size={14} />
+                                    </button>
+                                  </div>
+                                </div>
+                                <button className="w-full py-3 bg-[#e98404] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#ff9505] transition-all">
+                                  Rotate Key
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="lg:col-span-3 space-y-8">
+                            <div className="sandeza-card p-10 border-none shadow-strong bg-white">
+                              <div className="flex items-center justify-between mb-10">
+                                <div>
+                                  <div className="flex items-center gap-3 mb-2">
+                                    <span className="px-3 py-1 bg-emerald-50 text-emerald-600 rounded-full text-[10px] font-black uppercase tracking-widest">GET</span>
+                                    <h3 className="text-xl font-black text-[#002060]">/api/v1/incidents</h3>
+                                  </div>
+                                  <p className="text-sm text-slate-500 font-medium">Retrieve a paginated list of all incidents in the system.</p>
+                                </div>
+                                <button className="flex items-center gap-2 px-5 py-2.5 bg-slate-50 text-slate-600 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#002060] hover:text-white transition-all">
+                                  <Zap size={14} />
+                                  Try it out
+                                </button>
+                              </div>
+
+                              <div className="space-y-8">
+                                <div>
+                                  <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4 px-1">Parameters</h4>
+                                  <div className="border border-slate-100 rounded-2xl overflow-hidden">
+                                    <table className="w-full text-left">
+                                      <thead className="bg-slate-50">
+                                        <tr>
+                                          <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Name</th>
+                                          <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Type</th>
+                                          <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Description</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody className="divide-y divide-slate-50">
+                                        <tr>
+                                          <td className="px-6 py-4 font-mono text-[11px] text-[#002060]">limit</td>
+                                          <td className="px-6 py-4 text-[11px] text-slate-500">integer</td>
+                                          <td className="px-6 py-4 text-[11px] text-slate-500">Number of records to return (max 100)</td>
+                                        </tr>
+                                        <tr>
+                                          <td className="px-6 py-4 font-mono text-[11px] text-[#002060]">status</td>
+                                          <td className="px-6 py-4 text-[11px] text-slate-500">string</td>
+                                          <td className="px-6 py-4 text-[11px] text-slate-500">Filter by incident status</td>
+                                        </tr>
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                </div>
+
+                                <div>
+                                  <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4 px-1">Response Example</h4>
+                                  <div className="bg-slate-900 rounded-2xl p-6 relative group">
+                                    <button className="absolute top-4 right-4 p-2 bg-white/5 hover:bg-white/10 rounded-lg text-white/40 hover:text-white transition-all opacity-0 group-hover:opacity-100">
+                                      <Link size={14} />
+                                    </button>
+                                    <pre className="text-[11px] font-mono text-blue-300 overflow-x-auto">
+{`{
+  "status": "success",
+  "data": [
+    {
+      "id": "INC001",
+      "title": "Network connectivity issues",
+      "status": "In Progress",
+      "priority": "High",
+      "caller": "John Doe",
+      "createdAt": "2024-03-20T10:00:00Z"
+    }
+  ],
+  "pagination": {
+    "total": 150,
+    "page": 1,
+    "limit": 10
+  }
+}`}
+                                    </pre>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
                         </div>
-                        <div>
-                          <h4 className="text-lg font-black text-[#002060] uppercase tracking-widest">Module Under Maintenance</h4>
-                          <p className="text-slate-400 font-bold">This settings module is being updated for v4.1</p>
+
+                        <div className="sandeza-card p-8 border-none shadow-soft bg-white/50">
+                          <div className="flex items-center justify-between mb-6">
+                            <div>
+                              <h4 className="text-sm font-black text-[#002060] uppercase tracking-widest">Platform API Keys</h4>
+                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Manage keys for external access to Sandeza API</p>
+                            </div>
+                            <button className="btn-secondary px-6 py-2 text-[10px]">Generate New Key</button>
+                          </div>
+                          <div className="space-y-3">
+                            <div className="p-4 bg-white rounded-2xl border border-slate-100 flex items-center justify-between group">
+                              <div className="flex items-center gap-4">
+                                <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400">
+                                  <Key size={18} />
+                                </div>
+                                <div>
+                                  <p className="text-xs font-bold text-[#002060]">Production Integration Key</p>
+                                  <p className="text-[9px] text-slate-400">Created on Oct 12, 2023</p>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-4">
+                                <code className="text-[10px] font-mono text-slate-400">sk_live_••••••••••••45d2</code>
+                                <button className="text-[9px] font-black text-[#e98404] uppercase tracking-widest hover:underline">Revoke</button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="pt-8 border-t border-slate-100">
+                          <h4 className="text-sm font-black text-[#002060] uppercase tracking-widest mb-6">SSO Configuration</h4>
+                          <SSOConfiguration 
+                            configs={ssoConfigs}
+                            onSave={handleSaveSSOConfigs}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {activeSettingsTab === 'security' && (
+                      <div className="space-y-10 animate-in fade-in duration-500">
+                        <div className="p-10 bg-rose-900 rounded-[3rem] text-white shadow-2xl relative overflow-hidden">
+                          <div className="absolute top-0 right-0 p-12 opacity-10">
+                            <Shield size={140} />
+                          </div>
+                          <div className="relative z-10">
+                            <h3 className="text-3xl font-black tracking-tighter mb-2">Security & Privacy</h3>
+                            <p className="text-white/50 text-xs font-bold uppercase tracking-[0.2em]">Harden your enterprise platform</p>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                          <div className="sandeza-card p-10 border-none shadow-strong bg-white space-y-8">
+                            <h4 className="text-xs font-black text-[#002060] uppercase tracking-widest flex items-center gap-3">
+                              <Key size={18} className="text-[#e98404]" />
+                              Authentication
+                            </h4>
+                            <div className="space-y-6">
+                              <div className="flex items-center justify-between p-6 bg-slate-50 rounded-2xl border border-slate-100">
+                                <div>
+                                  <p className="text-[11px] font-black text-[#002060] uppercase tracking-widest mb-1">Multi-Factor Authentication</p>
+                                  <p className="text-[10px] font-bold text-slate-400">Require MFA for all administrative accounts</p>
+                                </div>
+                                <div 
+                                  onClick={() => setMfaEnabled(!mfaEnabled)}
+                                  className={`w-12 h-6 rounded-full relative cursor-pointer transition-colors ${mfaEnabled ? 'bg-[#002060]' : 'bg-slate-200'}`}
+                                >
+                                  <div className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow-sm transition-all ${mfaEnabled ? 'right-1' : 'left-1'}`} />
+                                </div>
+                              </div>
+                              <div className="flex items-center justify-between p-6 bg-slate-50 rounded-2xl border border-slate-100">
+                                <div>
+                                  <p className="text-[11px] font-black text-[#002060] uppercase tracking-widest mb-1">SSO Enforcement</p>
+                                  <p className="text-[10px] font-bold text-slate-400">Disable local password login for non-admins</p>
+                                </div>
+                                <div 
+                                  onClick={() => setSsoEnforced(!ssoEnforced)}
+                                  className={`w-12 h-6 rounded-full relative cursor-pointer transition-colors ${ssoEnforced ? 'bg-[#002060]' : 'bg-slate-200'}`}
+                                >
+                                  <div className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow-sm transition-all ${ssoEnforced ? 'right-1' : 'left-1'}`} />
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="sandeza-card p-10 border-none shadow-strong bg-white space-y-8">
+                            <h4 className="text-xs font-black text-[#002060] uppercase tracking-widest flex items-center gap-3">
+                              <Globe size={18} className="text-[#e98404]" />
+                              Network & Privacy
+                            </h4>
+                            <div className="space-y-6">
+                              <div className="space-y-3">
+                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">IP Allowlist</label>
+                                <textarea 
+                                  value={ipAllowlist}
+                                  onChange={(e) => setIpAllowlist(e.target.value)}
+                                  className="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl font-mono text-[11px] text-[#002060] focus:outline-none focus:border-[#e98404]" 
+                                  rows={2} 
+                                />
+                              </div>
+                              <div className="flex items-center justify-between p-6 bg-slate-50 rounded-2xl border border-slate-100">
+                                <div>
+                                  <p className="text-[11px] font-black text-[#002060] uppercase tracking-widest mb-1">Session Timeout</p>
+                                  <p className="text-[10px] font-bold text-slate-400">Auto-logout after inactivity</p>
+                                </div>
+                                <select 
+                                  value={sessionTimeout}
+                                  onChange={(e) => setSessionTimeout(e.target.value)}
+                                  className="bg-transparent text-[11px] font-black text-[#002060] focus:outline-none"
+                                >
+                                  <option>30 Minutes</option>
+                                  <option>1 Hour</option>
+                                  <option>4 Hours</option>
+                                  <option>Never</option>
+                                </select>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {activeSettingsTab === 'notifications' && (
+                      <div className="space-y-8 animate-in fade-in duration-300">
+                        <div className="space-y-4">
+                          <h4 className="text-sm font-black text-[#002060] uppercase tracking-widest ml-1">Email Notification Rules</h4>
+                          {notificationRules.map((rule, idx) => {
+                            const IconComponent = rule.icon === 'Mail' ? Mail : 
+                                                  rule.icon === 'CheckCircle2' ? CheckCircle2 : 
+                                                  rule.icon === 'AlertCircle' ? AlertCircle : Settings2;
+                            return (
+                              <div key={rule.name} className="flex items-center justify-between p-6 bg-slate-50 rounded-[2rem] border border-slate-100 hover:border-[#e98404] transition-all group">
+                                <div className="flex items-center gap-5">
+                                  <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-slate-400 group-hover:text-[#e98404] shadow-sm transition-colors">
+                                    <IconComponent size={20} />
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-black text-[#002060]">{rule.name}</p>
+                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Trigger: {rule.trigger}</p>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-6">
+                                  <span className={`text-[9px] font-black uppercase tracking-widest ${rule.status === 'Enabled' ? 'text-emerald-500' : 'text-slate-300'}`}>{rule.status}</span>
+                                  <div 
+                                    onClick={() => {
+                                      const newRules = [...notificationRules];
+                                      newRules[idx].status = rule.status === 'Enabled' ? 'Disabled' : 'Enabled';
+                                      setNotificationRules(newRules);
+                                    }}
+                                    className={`w-12 h-6 rounded-full relative cursor-pointer transition-colors ${rule.status === 'Enabled' ? 'bg-emerald-500' : 'bg-slate-200'}`}
+                                  >
+                                    <div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-all shadow-sm ${rule.status === 'Enabled' ? 'right-1' : 'left-1'}`} />
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <button 
+                          onClick={() => {
+                            const name = prompt('Enter new notification rule name:');
+                            if (name) {
+                              setNotificationRules([...notificationRules, { name, trigger: 'Manual Trigger', status: 'Enabled', icon: 'Mail' }]);
+                            }
+                          }}
+                          className="w-full p-6 border-2 border-dashed border-slate-200 rounded-[2rem] flex items-center justify-center gap-3 text-slate-300 hover:border-[#e98404] hover:text-[#e98404] transition-all"
+                        >
+                          <Plus size={20} />
+                          <span className="text-xs font-black uppercase tracking-widest">Create New Notification Rule</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {activeSettingsTab === 'branding' && (
+                      <div className="space-y-10 animate-in fade-in duration-300">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                          <div className="space-y-4">
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Primary Brand Color</label>
+                            <div className="flex items-center gap-4 p-2 bg-slate-50 rounded-2xl border border-slate-100">
+                              <div className="w-12 h-12 rounded-xl shadow-lg border-2 border-white" style={{ backgroundColor: primaryColor }} />
+                              <input 
+                                type="text" 
+                                value={primaryColor} 
+                                onChange={(e) => setPrimaryColor(e.target.value)}
+                                className="flex-1 bg-transparent border-none focus:ring-0 font-mono text-xs font-black text-[#002060]" 
+                              />
+                            </div>
+                          </div>
+                          <div className="space-y-4">
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Accent Color</label>
+                            <div className="flex items-center gap-4 p-2 bg-slate-50 rounded-2xl border border-slate-100">
+                              <div className="w-12 h-12 rounded-xl shadow-lg border-2 border-white" style={{ backgroundColor: accentColor }} />
+                              <input 
+                                type="text" 
+                                value={accentColor} 
+                                onChange={(e) => setAccentColor(e.target.value)}
+                                className="flex-1 bg-transparent border-none focus:ring-0 font-mono text-xs font-black text-[#002060]" 
+                              />
+                            </div>
+                          </div>
+                        </div>
+                        <div className="p-10 bg-slate-50 rounded-[3rem] border border-slate-100">
+                          <h4 className="text-sm font-black text-[#002060] uppercase tracking-widest mb-8">Logo Configuration</h4>
+                          <div className="flex flex-col md:flex-row items-center gap-10">
+                            <div className="w-40 h-40 bg-white rounded-[2.5rem] border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-300 hover:border-[#e98404] hover:text-[#e98404] transition-all cursor-pointer group">
+                              <Plus size={32} className="group-hover:scale-110 transition-transform" />
+                              <span className="text-[10px] font-black uppercase mt-3 tracking-widest">Upload Logo</span>
+                            </div>
+                            <div className="space-y-4 flex-1">
+                              <div>
+                                <p className="text-lg font-black text-[#002060]">Sandeza Enterprise Logo</p>
+                                <p className="text-xs font-bold text-slate-400">Recommended size: 512x512px. SVG or PNG preferred.</p>
+                              </div>
+                              <div className="flex gap-3">
+                                <button className="px-6 py-3 bg-white border border-slate-200 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 transition-all">Preview on Portal</button>
+                                <button className="px-6 py-3 bg-white border border-slate-200 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 transition-all">Reset to Default</button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {activeSettingsTab === 'advanced' && (
+                      <div className="space-y-8 animate-in fade-in duration-300">
+                        <div className="p-10 bg-slate-900 rounded-[3rem] text-white shadow-2xl relative overflow-hidden">
+                          <div className="absolute top-0 right-0 p-12 opacity-10">
+                            <Cpu size={140} />
+                          </div>
+                          <div className="relative z-10">
+                            <h3 className="text-3xl font-black tracking-tighter mb-2">System Health & Diagnostics</h3>
+                            <p className="text-white/50 text-xs font-bold uppercase tracking-[0.2em]">Real-time platform performance monitoring</p>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+                          {[
+                            { label: 'CPU Load', val: '12%', status: 'Normal', color: 'emerald' },
+                            { label: 'Memory', val: '4.2GB', status: 'Normal', color: 'emerald' },
+                            { label: 'DB Latency', val: '14ms', status: 'Optimal', color: 'emerald' },
+                            { label: 'API Uptime', val: '99.99%', status: 'Normal', color: 'emerald' }
+                          ].map(stat => (
+                            <div key={stat.label} className="p-6 bg-slate-50 rounded-[2rem] border border-slate-100 shadow-sm">
+                              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-2">{stat.label}</p>
+                              <p className="text-2xl font-black text-[#002060]">{stat.val}</p>
+                              <div className="flex items-center gap-1.5 mt-2">
+                                <div className={`w-1.5 h-1.5 rounded-full bg-${stat.color}-500`} />
+                                <p className={`text-[9px] font-black text-${stat.color}-500 uppercase tracking-widest`}>{stat.status}</p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between px-2">
+                            <h4 className="text-sm font-black text-[#002060] uppercase tracking-widest">Live System Logs</h4>
+                            <button className="text-[10px] font-black text-[#e98404] uppercase tracking-widest hover:underline">Download full log</button>
+                          </div>
+                          <div className="p-8 bg-slate-900 rounded-[2.5rem] font-mono text-[11px] text-emerald-400/90 space-y-2 overflow-hidden h-56 shadow-inner border border-slate-800">
+                            <p className="opacity-50">[2026-04-06 10:51:21] INFO: System heartbeat detected - All nodes healthy</p>
+                            <p className="text-orange-400">[2026-04-06 10:51:18] WARN: API rate limit approaching for user_id: 1045 (Sarah Jenkins)</p>
+                            <p>[2026-04-06 10:51:15] INFO: Workflow 'Auto-Assign Asset' executed successfully in 245ms</p>
+                            <p>[2026-04-06 10:51:12] INFO: Cache cleared for table: incidents (reason: manual trigger)</p>
+                            <p>[2026-04-06 10:51:09] INFO: New user session started: admin@sandeza.com (IP: 192.168.1.45)</p>
+                            <p className="opacity-50">[2026-04-06 10:51:05] INFO: Background job 'SLA_CHECK' completed in 1.2s</p>
+                            <p>[2026-04-06 10:51:02] INFO: Database connection pool refreshed (12 active connections)</p>
+                          </div>
                         </div>
                       </div>
                     )}
@@ -1611,8 +3149,11 @@ export default function App() {
                         <p className="text-sm font-black text-[#002060] mb-1">Maintenance Mode</p>
                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Restrict access to administrators only</p>
                       </div>
-                      <div className="w-14 h-8 bg-slate-200 rounded-full relative cursor-pointer">
-                        <div className="absolute left-1 top-1 w-6 h-6 bg-white rounded-full shadow-sm" />
+                      <div 
+                        onClick={() => setIsMaintenanceMode(!isMaintenanceMode)}
+                        className={`w-14 h-8 rounded-full relative cursor-pointer transition-colors ${isMaintenanceMode ? 'bg-rose-500' : 'bg-slate-200'}`}
+                      >
+                        <div className={`absolute top-1 w-6 h-6 bg-white rounded-full shadow-sm transition-all ${isMaintenanceMode ? 'right-1' : 'left-1'}`} />
                       </div>
                     </div>
                   </div>
@@ -1637,6 +3178,18 @@ export default function App() {
     }
   };
 
+  if (!isAuthenticated) {
+    return (
+      <Login 
+        ssoConfigs={ssoConfigs}
+        onLogin={(user) => {
+          setActiveUser(user);
+          setIsAuthenticated(true);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#f8fafc] flex selection:bg-orange-100 selection:text-[#e98404]">
       <Sidebar 
@@ -1658,7 +3211,12 @@ export default function App() {
         setIsCollapsed={setIsSidebarCollapsed}
         isPinned={isSidebarPinned}
         setIsPinned={setIsSidebarPinned}
+        userRole={activeUser?.role}
         onHoverChange={setIsSidebarHovered}
+        onLogout={() => {
+          setIsAuthenticated(false);
+          setActiveUser(null);
+        }}
       />
       
       <main 
@@ -1671,6 +3229,13 @@ export default function App() {
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] border border-[#002060] rounded-full opacity-20" />
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] border border-[#002060] rounded-full opacity-10" />
         </div>
+
+        {isMaintenanceMode && (
+          <div className="bg-rose-500 text-white px-4 py-2 text-center text-xs font-bold flex items-center justify-center gap-2 z-50">
+            <AlertCircle size={16} />
+            System is currently in maintenance mode. Some features may be unavailable.
+          </div>
+        )}
 
         {/* Top Header */}
         <header className="h-16 bg-white/70 backdrop-blur-xl border-b border-slate-200/60 flex items-center justify-between px-8 sticky top-0 z-40 shadow-sm">
@@ -1820,19 +3385,64 @@ export default function App() {
             
             <div className="h-6 w-px bg-slate-200 mx-1"></div>
             
-            <div className="flex items-center gap-3 group cursor-pointer">
-              <div className="text-right hidden xl:block">
-                <p className="text-xs font-bold text-[#002060] group-hover:text-[#e98404] transition-colors">Admin User</p>
-                <p className="text-[9px] text-slate-400 uppercase font-medium tracking-wider">System Admin</p>
+            <div className="flex items-center gap-3 group cursor-pointer relative">
+              <div 
+                onClick={() => setShowUserProfile(!showUserProfile)}
+                className="flex items-center gap-3"
+              >
+                <div className="text-right hidden xl:block">
+                  <p className="text-xs font-bold text-[#002060] group-hover:text-[#e98404] transition-colors">{activeUser?.name || 'Admin User'}</p>
+                  <p className="text-[9px] text-slate-400 uppercase font-medium tracking-wider">{activeUser?.role || 'System Admin'}</p>
+                </div>
+                <div className="w-9 h-9 rounded-xl border border-slate-100 p-0.5 group-hover:border-[#e98404] transition-all shadow-sm">
+                  <img 
+                    src={activeUser?.avatar || "https://api.dicebear.com/7.x/avataaars/svg?seed=Admin"} 
+                    alt="Avatar" 
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full rounded-[10px] bg-blue-50 object-cover"
+                  />
+                </div>
               </div>
-              <div className="w-9 h-9 rounded-xl border border-slate-100 p-0.5 group-hover:border-[#e98404] transition-all shadow-sm">
-                <img 
-                  src="https://api.dicebear.com/7.x/avataaars/svg?seed=Admin" 
-                  alt="Avatar" 
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full rounded-[10px] bg-blue-50 object-cover"
-                />
-              </div>
+
+              <AnimatePresence>
+                {showUserProfile && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setShowUserProfile(false)} />
+                    <motion.div 
+                      initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                      className="absolute right-0 top-full mt-2 w-64 bg-white rounded-2xl shadow-2xl border border-slate-200 p-4 z-50"
+                    >
+                      <div className="pb-4 mb-4 border-b border-slate-100">
+                        <p className="text-sm font-black text-[#002060]">{activeUser?.name || 'Admin User'}</p>
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{activeUser?.role || 'System Admin'}</p>
+                      </div>
+                      <div className="space-y-1">
+                        {[
+                          { label: 'My Profile', icon: Users, action: () => { setActiveTab('users'); setSelectedUser(activeUser); } },
+                          { label: 'Account Settings', icon: Settings, action: () => { setActiveTab('settings'); setActiveSettingsTab('general'); } },
+                          { label: 'Security & MFA', icon: Shield, action: () => { setActiveTab('settings'); setActiveSettingsTab('security'); } },
+                          { label: 'API Keys', icon: Key, action: () => { setActiveTab('settings'); setActiveSettingsTab('integrations'); } },
+                          { label: 'Logout', icon: X, color: 'text-rose-500', action: () => setIsAuthenticated(false) }
+                        ].map((item) => (
+                          <button 
+                            key={item.label} 
+                            onClick={() => {
+                              item.action();
+                              setShowUserProfile(false);
+                            }}
+                            className={`w-full text-left px-3 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-3 ${item.color || 'text-slate-600 hover:bg-slate-50 hover:text-[#e98404]'}`}
+                          >
+                            <item.icon size={14} />
+                            {item.label}
+                          </button>
+                        ))}
+                      </div>
+                    </motion.div>
+                  </>
+                )}
+              </AnimatePresence>
             </div>
           </div>
         </header>
