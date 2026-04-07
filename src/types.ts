@@ -5,7 +5,7 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  role: 'Admin' | 'User' | 'Manager';
+  role: string;
   avatar?: string;
   password?: string;
   mfaEnabled?: boolean;
@@ -14,6 +14,8 @@ export interface User {
   lastPasswordReset?: string;
   ssoEnabled?: boolean;
   ssoProvider?: 'AzureAD' | 'Okta' | 'PingID' | 'Google' | 'OnPremAD';
+  status?: 'Active' | 'Inactive' | 'Locked';
+  lastLogin?: string;
 }
 
 export interface SSOConfig {
@@ -82,6 +84,7 @@ export interface CI {
   mac_address?: string;
   location?: string;
   department?: string;
+  assignment_group?: string;
   assigned_to?: string;
   managed_by?: string;
   purchase_date?: string;
@@ -100,6 +103,7 @@ export interface HRCase {
   subject: string;
   employee: string;
   assignment_group?: string;
+  assigned_to?: string;
   category: 'Payroll' | 'Benefits' | 'Onboarding' | 'Relations';
   status: 'Draft' | 'Ready' | 'Work in Progress' | 'Closed';
   priority: Priority;
@@ -112,6 +116,7 @@ export interface CSMCase {
   contact: string;
   subject: string;
   assignment_group?: string;
+  assigned_to?: string;
   priority: Priority;
   status: 'New' | 'Open' | 'Awaiting Info' | 'Resolved' | 'Closed';
 }
@@ -123,6 +128,8 @@ export interface Risk {
   impact: 'Low' | 'Medium' | 'High' | 'Very High';
   likelihood: 'Rare' | 'Possible' | 'Likely' | 'Almost Certain';
   status: 'Draft' | 'Assess' | 'Respond' | 'Monitor';
+  assignment_group?: string;
+  assigned_to?: string;
 }
 
 export interface Requirement {
@@ -145,6 +152,8 @@ export interface SecurityIncident {
   category: 'Malware' | 'Phishing' | 'Unauthorized Access' | 'Data Leak';
   priority: Priority;
   state: 'Analysis' | 'Containment' | 'Eradication' | 'Recovery' | 'Closed';
+  assignment_group?: string;
+  assigned_to?: string;
 }
 
 export interface Problem {
@@ -192,6 +201,21 @@ export interface ServiceRequest {
   item_id: string;
   sys_created_on: string;
   sys_updated_on: string;
+}
+
+export interface AssignmentGroup {
+  id: string;
+  name: string;
+  description: string;
+  members: string[]; // Array of user IDs
+  email?: string;
+  type: 'Assignment Group' | 'Distribution List';
+  dlAssociated?: string;
+  sys_created_on: string;
+  sys_created_by: string;
+  status: 'Active' | 'Inactive';
+  services?: string[];
+  categories?: string[];
 }
 
 export interface WorkflowStep {

@@ -14,22 +14,23 @@ import {
   Loader2
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { Incident, Priority, Status } from '../types';
+import { Incident, Priority, Status, User as UserType } from '../types';
 import { ASSIGNMENT_GROUPS } from '../constants';
 
 interface IncidentFormProps {
   incident?: Incident;
+  activeUser?: UserType | null;
   onBack: () => void;
   onSave: (incident: Partial<Incident>) => void;
 }
 
-export const IncidentForm: React.FC<IncidentFormProps> = ({ incident, onBack, onSave }) => {
+export const IncidentForm: React.FC<IncidentFormProps> = ({ incident, activeUser, onBack, onSave }) => {
   const [formData, setFormData] = useState<Partial<Incident>>(
     incident || {
       number: 'INC000' + Math.floor(Math.random() * 10000),
       short_description: '',
       description: '',
-      caller: 'Admin User',
+      caller: activeUser?.name || 'Admin User',
       priority: 'Medium',
       status: 'New',
       category: 'Software',

@@ -15,14 +15,15 @@ import {
   Users
 } from 'lucide-react';
 
-import { SSOConfig } from '../types';
+import { SSOConfig, User as UserType } from '../types';
 
 interface LoginProps {
   onLogin: (user: any) => void;
+  users?: UserType[];
   ssoConfigs?: SSOConfig[];
 }
 
-export function Login({ onLogin, ssoConfigs = [] }: LoginProps) {
+export function Login({ onLogin, users = [], ssoConfigs = [] }: LoginProps) {
   const [view, setView] = useState<'login' | 'signup' | 'forgot' | 'mfa' | 'sso' | 'reset-password'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -52,20 +53,9 @@ export function Login({ onLogin, ssoConfigs = [] }: LoginProps) {
     setIsLoading(true);
     setError('');
 
-    const USERS = [
-      { id: '1', name: 'System Administrator', email: 'admin@sandeza.com', password: 'admin', role: 'Admin', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=admin', mfaEnabled: true },
-      { id: '2', name: 'John Tech', email: 'john.tech@sandeza.com', password: 'password', role: 'ITIL', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=john', mfaEnabled: false },
-      { id: '3', name: 'Sarah Manager', email: 'sarah.manager@sandeza.com', password: 'password', role: 'Manager', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=sarah', mfaEnabled: true },
-      { id: '4', name: 'HR Specialist', email: 'hr@sandeza.com', password: 'password', role: 'HR Manager', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=hr', mfaEnabled: false },
-      { id: '5', name: 'Security Analyst', email: 'secops@sandeza.com', password: 'password', role: 'Security Admin', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=sec', mfaEnabled: true },
-      { id: '6', name: 'Dev Ops', email: 'dev@sandeza.com', password: 'password', role: 'Developer', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=dev', mfaEnabled: true },
-      { id: '7', name: 'End User', email: 'user@sandeza.com', password: 'password', role: 'User', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=user', mfaEnabled: false },
-      { id: '8', name: 'Auditor', email: 'auditor@sandeza.com', password: 'password', role: 'Auditor', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=audit', mfaEnabled: true }
-    ];
-
     // Mock authentication
     setTimeout(() => {
-      const user = USERS.find(u => u.email === email && u.password === password);
+      const user = users.find(u => u.email === email && u.password === password);
       if (user) {
         if (user.mfaEnabled) {
           setPendingUser(user);

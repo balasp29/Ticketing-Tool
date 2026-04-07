@@ -1,5 +1,5 @@
-import React from 'react';
-import { motion } from 'motion/react';
+import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { 
   ShoppingCart, 
   Plus, 
@@ -8,7 +8,10 @@ import {
   ChevronRight,
   Clock,
   User,
-  AlertCircle
+  AlertCircle,
+  Columns,
+  List as ListIcon,
+  X
 } from 'lucide-react';
 import { ServiceRequest } from '../types';
 
@@ -19,13 +22,22 @@ interface RequestListProps {
 }
 
 export const RequestList: React.FC<RequestListProps> = ({ requests, onSelectRequest, onCreateRequest }) => {
-  const [search, setSearch] = React.useState('');
+  const [search, setSearch] = useState('');
+  const [viewMode, setViewMode] = useState<'list' | 'board'>('list');
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [filterPriority, setFilterPriority] = useState<string>('All');
+  const [filterState, setFilterState] = useState<string>('All');
 
-  const filteredRequests = requests.filter(req => 
-    req.number.toLowerCase().includes(search.toLowerCase()) || 
-    req.short_description.toLowerCase().includes(search.toLowerCase()) ||
-    req.requested_for.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredRequests = requests.filter(req => {
+    const matchesSearch = req.number.toLowerCase().includes(search.toLowerCase()) || 
+      req.short_description.toLowerCase().includes(search.toLowerCase()) ||
+      req.requested_for.toLowerCase().includes(search.toLowerCase());
+    
+    const matchesPriority = filterPriority === 'All' || req.priority === filterPriority;
+    const matchesState = filterState === 'All' || req.state === filterState;
+
+    return matchesSearch && matchesPriority && matchesState;
+  });
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -59,7 +71,7 @@ export const RequestList: React.FC<RequestListProps> = ({ requests, onSelectRequ
         </div>
 
         <div className="flex items-center gap-4">
-          <div className="relative group w-64 md:w-80">
+          <div className="relative group flex-1 md:w-80">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-[#e98404] transition-colors" size={18} />
             <input 
               type="text" 
@@ -68,6 +80,28 @@ export const RequestList: React.FC<RequestListProps> = ({ requests, onSelectRequ
               onChange={(e) => setSearch(e.target.value)}
               className="input-premium pl-12"
             />
+          </div>
+          <button 
+            onClick={() => setIsFilterOpen(!isFilterOpen)}
+            className={`p-4 border rounded-2xl transition-all shadow-soft group/btn ${
+              isFilterOpen ? 'bg-[#002060] text-white border-[#002060]' : 'bg-white border-slate-100 text-slate-400 hover:text-[#002060]'
+            }`}
+          >
+            <Filter size={20} />
+          </button>
+          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-2xl">
+            <button 
+              onClick={() => setViewMode('list')}
+              className={`p-2.5 rounded-xl transition-all ${viewMode === 'list' ? 'bg-white shadow-sm text-[#002060]' : 'text-slate-400 hover:text-slate-600'}`}
+            >
+              <ListIcon size={16} />
+            </button>
+            <button 
+              onClick={() => setViewMode('board')}
+              className={`p-2.5 rounded-xl transition-all ${viewMode === 'board' ? 'bg-white shadow-sm text-[#002060]' : 'text-slate-400 hover:text-slate-600'}`}
+            >
+              <Columns size={16} />
+            </button>
           </div>
           <motion.button 
             whileHover={{ scale: 1.05, y: -4 }}
@@ -81,9 +115,69 @@ export const RequestList: React.FC<RequestListProps> = ({ requests, onSelectRequ
         </div>
       </div>
 
+      <AnimatePresence>
+        {isFilterOpen && (
+          <motion.div 
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="sandeza-card overflow-hidden border-none shadow-strong bg-white/80 backdrop-blur-xl"
+          >
+            <div className="p-8 grid grid-cols-1 md:grid-cols-3 gap-8">
+              <div className="space-y-3">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Priority</label>
+                <div className="flex flex-wrap gap-2">
+                  {['All', 'Critical', 'High', 'Medium', 'Low'].map(p => (
+                    <button
+                      key={p}
+                      onClick={() => setFilterPriority(p)}
+                      className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${
+                        filterPriority === p ? 'bg-[#002060] text-white' : 'bg-white text-slate-400 hover:bg-slate-100'
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="space-y-3">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Lifecycle State</label>
+                <div className="flex flex-wrap gap-2">
+                  {['All', 'Draft', 'Submitted', 'Approval', 'Fulfillment', 'Closed'].map(s => (
+                    <button
+                      key={s}
+                      onClick={() => setFilterState(s)}
+                      className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${
+                        filterState === s ? 'bg-[#002060] text-white' : 'bg-white text-slate-400 hover:bg-slate-100'
+                      }`}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="flex items-end justify-end">
+                <button 
+                  onClick={() => {
+                    setFilterPriority('All');
+                    setFilterState('All');
+                    setSearch('');
+                  }}
+                  className="text-[10px] font-black text-rose-500 uppercase tracking-widest hover:underline flex items-center gap-2"
+                >
+                  <X size={14} />
+                  Reset Filters
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <div className="sandeza-card overflow-hidden border-none shadow-strong bg-white/80 backdrop-blur-xl">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+        {viewMode === 'list' ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-50 bg-slate-50/30">
                 <th className="px-8 py-6 text-[10px] font-black text-slate-400 uppercase tracking-widest">Identifier</th>
@@ -153,6 +247,72 @@ export const RequestList: React.FC<RequestListProps> = ({ requests, onSelectRequ
             </tbody>
           </table>
         </div>
+        ) : (
+          <div className="p-10 flex gap-8 overflow-x-auto no-scrollbar min-h-[600px] bg-slate-50/30">
+            {['Draft', 'Submitted', 'Approval', 'Fulfillment', 'Closed'].map(status => (
+              <div key={status} className="w-80 shrink-0 flex flex-col gap-6">
+                <div className="flex items-center justify-between px-6 py-4 bg-white rounded-[2rem] border border-slate-100 shadow-soft">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-2.5 h-2.5 rounded-full ${
+                      status === 'Draft' ? 'bg-slate-400' :
+                      status === 'Submitted' ? 'bg-blue-500' :
+                      status === 'Approval' ? 'bg-purple-500' :
+                      status === 'Fulfillment' ? 'bg-orange-500' :
+                      'bg-emerald-500'
+                    }`} />
+                    <span className="text-[10px] font-black text-[#002060] uppercase tracking-widest">{status}</span>
+                  </div>
+                  <span className="text-[10px] font-black text-slate-400 bg-slate-50 px-3 py-1 rounded-full">
+                    {filteredRequests.filter(r => r.state === status).length}
+                  </span>
+                </div>
+                <div className="flex-1 space-y-4">
+                  <AnimatePresence mode="popLayout">
+                    {filteredRequests
+                      .filter(r => r.state === status)
+                      .map((req, idx) => (
+                        <motion.div
+                          key={req.id}
+                          layout
+                          initial={{ opacity: 0, y: 20 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, scale: 0.95 }}
+                          transition={{ delay: idx * 0.05 }}
+                          onClick={() => onSelectRequest(req)}
+                          className="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm hover:shadow-hover transition-all cursor-pointer group relative overflow-hidden"
+                        >
+                          <div className="absolute top-0 left-0 w-1 h-full bg-slate-100 group-hover:bg-[#e98404] transition-colors" />
+                          <div className="flex justify-between items-start mb-4">
+                            <span className="text-[10px] font-black text-[#e98404] uppercase tracking-widest">{req.number}</span>
+                            <div className={`w-1.5 h-1.5 rounded-full ${
+                              req.priority === 'Critical' ? 'bg-rose-500' :
+                              req.priority === 'High' ? 'bg-orange-500' :
+                              req.priority === 'Medium' ? 'bg-blue-500' : 'bg-slate-300'
+                            }`} />
+                          </div>
+                          <h4 className="text-sm font-black text-[#002060] mb-4 leading-relaxed group-hover:text-[#e98404] transition-colors">
+                            {req.short_description}
+                          </h4>
+                          <div className="flex items-center justify-between pt-4 border-t border-slate-50">
+                            <div className="flex items-center gap-2">
+                              <div className="w-6 h-6 rounded-lg bg-slate-50 flex items-center justify-center text-[8px] font-black text-slate-400">
+                                {req.requested_for.charAt(0)}
+                              </div>
+                              <span className="text-[10px] font-bold text-slate-400">{req.requested_for}</span>
+                            </div>
+                            <div className="flex items-center gap-1 text-slate-300">
+                              <Clock size={12} />
+                              <span className="text-[9px] font-bold uppercase">1h</span>
+                            </div>
+                          </div>
+                        </motion.div>
+                      ))}
+                  </AnimatePresence>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
         
         {filteredRequests.length === 0 && (
           <div className="text-center py-20">

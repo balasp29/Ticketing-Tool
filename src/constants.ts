@@ -1,4 +1,4 @@
-import { Incident, TableSchema, User, CI, HRCase, CSMCase, Risk, SecurityIncident, Problem, ChangeRequest, CatalogItem, ServiceRequest } from './types';
+import { Incident, TableSchema, User, CI, HRCase, CSMCase, Risk, SecurityIncident, Problem, ChangeRequest, CatalogItem, ServiceRequest, AssignmentGroup } from './types';
 
 export const USERS: User[] = [
   { id: '1', name: 'Admin User', email: 'admin@sandeza.com', role: 'Admin', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Admin' },
@@ -15,6 +15,48 @@ export const ASSIGNMENT_GROUPS = [
   'Security Operations',
   'Database Administration',
   'IT Infrastructure'
+];
+
+export const INITIAL_GROUPS: AssignmentGroup[] = [
+  { 
+    id: '1', 
+    name: 'Service Desk', 
+    description: 'Primary support group for all IT incidents', 
+    members: ['1', '2'], 
+    type: 'Assignment Group', 
+    email: 'servicedesk@sandeza.com',
+    dlAssociated: 'it-alerts@sandeza.com',
+    sys_created_on: '2024-01-10T08:00:00Z',
+    sys_created_by: 'Admin User',
+    status: 'Active',
+    services: ['IT Support', 'Hardware Repair'],
+    categories: ['Hardware', 'Software', 'Network']
+  },
+  { 
+    id: '2', 
+    name: 'Network Support', 
+    description: 'Specialized support for networking issues', 
+    members: ['2'], 
+    type: 'Assignment Group', 
+    email: 'network@sandeza.com',
+    dlAssociated: 'it-alerts@sandeza.com',
+    sys_created_on: '2024-01-15T09:30:00Z',
+    sys_created_by: 'Admin User',
+    status: 'Active',
+    services: ['Network Connectivity', 'VPN Services'],
+    categories: ['Network']
+  },
+  { 
+    id: '3', 
+    name: 'IT Leadership', 
+    description: 'Executive distribution list for IT management', 
+    members: ['1', '3'], 
+    type: 'Distribution List', 
+    email: 'it-leadership@sandeza.com',
+    sys_created_on: '2024-02-01T10:00:00Z',
+    sys_created_by: 'Admin User',
+    status: 'Active'
+  },
 ];
 
 export const INCIDENT_SCHEMA: TableSchema = {

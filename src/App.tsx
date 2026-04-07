@@ -12,13 +12,18 @@ import { HRSchedule } from './components/HRSchedule';
 import { CSMSchedule } from './components/CSMSchedule';
 import { CIForm } from './components/CIForm';
 import { ServiceCatalog } from './components/ServiceCatalog';
+import { KnowledgeBase } from './components/KnowledgeBase';
 import { RequestList } from './components/RequestList';
 import { RequestForm } from './components/RequestForm';
 import { Login } from './components/Login';
 import { UserManagement } from './components/UserManagement';
+import { ResetPasswordModal } from './components/ResetPasswordModal';
 import { ModuleView } from './components/ModuleView';
 import { SSOConfiguration } from './components/SSOConfiguration';
-import { Incident, CI, HRCase, CSMCase, Risk, SecurityIncident, Problem, ChangeRequest, ServiceRequest, CatalogItem, User, SSOConfig } from './types';
+import { GroupManagement } from './components/GroupManagement';
+import { RiskForm } from './components/RiskForm';
+import { SecurityIncidentForm } from './components/SecurityIncidentForm';
+import { Incident, CI, HRCase, CSMCase, Risk, SecurityIncident, Problem, ChangeRequest, ServiceRequest, CatalogItem, User, SSOConfig, AssignmentGroup } from './types';
 import { 
   INITIAL_INCIDENTS, 
   INITIAL_CIS, 
@@ -29,6 +34,7 @@ import {
   INITIAL_PROBLEMS,
   INITIAL_CHANGES,
   ASSIGNMENT_GROUPS,
+  INITIAL_GROUPS,
   INITIAL_REQUIREMENTS,
   INITIAL_CATALOG_ITEMS,
   INITIAL_SERVICE_REQUESTS
@@ -80,16 +86,21 @@ import {
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [users, setUsers] = useState<User[]>([
-    { id: '1', name: 'System Administrator', email: 'admin@sandeza.com', role: 'Admin', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=admin', mfaEnabled: true },
-    { id: '2', name: 'John Tech', email: 'john.tech@sandeza.com', role: 'ITIL', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=john', mfaEnabled: false },
-    { id: '3', name: 'Sarah Manager', email: 'sarah.manager@sandeza.com', role: 'Manager', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=sarah', mfaEnabled: true },
-    { id: '4', name: 'HR Specialist', email: 'hr@sandeza.com', role: 'HR Manager', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=hr', mfaEnabled: false },
-    { id: '5', name: 'Security Analyst', email: 'secops@sandeza.com', role: 'Security Admin', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=sec', mfaEnabled: true },
-    { id: '6', name: 'Dev Ops', email: 'dev@sandeza.com', role: 'Developer', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=dev', mfaEnabled: true },
-    { id: '7', name: 'End User', email: 'user@sandeza.com', role: 'User', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=user', mfaEnabled: false },
-    { id: '8', name: 'Auditor', email: 'auditor@sandeza.com', role: 'Auditor', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=audit', mfaEnabled: true }
+    { id: '1', name: 'System Administrator', email: 'admin@sandeza.com', password: 'admin', role: 'Admin', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=admin', mfaEnabled: true, status: 'Active', lastLogin: 'Just now' },
+    { id: '2', name: 'John Tech', email: 'john.tech@sandeza.com', password: 'password', role: 'ITIL', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=john', mfaEnabled: false, status: 'Active', lastLogin: '2h ago' },
+    { id: '3', name: 'Sarah Manager', email: 'sarah.manager@sandeza.com', password: 'password', role: 'Manager', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=sarah', mfaEnabled: true, status: 'Active', lastLogin: '1d ago' },
+    { id: '4', name: 'HR Specialist', email: 'hr@sandeza.com', password: 'password', role: 'HR Manager', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=hr', mfaEnabled: false, status: 'Active', lastLogin: '3h ago' },
+    { id: '5', name: 'Security Analyst', email: 'secops@sandeza.com', password: 'password', role: 'Security Admin', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=sec', mfaEnabled: true, status: 'Active', lastLogin: '15m ago' },
+    { id: '6', name: 'Dev Ops', email: 'dev@sandeza.com', password: 'password', role: 'Developer', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=dev', mfaEnabled: true, status: 'Active', lastLogin: '5m ago' },
+    { id: '7', name: 'End User', email: 'user@sandeza.com', password: 'password', role: 'User', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=user', mfaEnabled: false, status: 'Active', lastLogin: '1h ago' },
+    { id: '8', name: 'Auditor', email: 'auditor@sandeza.com', password: 'password', role: 'Auditor', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=audit', mfaEnabled: true, status: 'Active', lastLogin: '2d ago' }
   ]);
   const [activeUser, setActiveUser] = useState<User | null>(null);
+  const [groups, setGroups] = useState<AssignmentGroup[]>(INITIAL_GROUPS);
+  const [risks, setRisks] = useState<Risk[]>(INITIAL_RISKS);
+  const [securityIncidents, setSecurityIncidents] = useState<SecurityIncident[]>(INITIAL_SECURITY_INCIDENTS);
+  const [selectedRisk, setSelectedRisk] = useState<Risk | null>(null);
+  const [selectedSecurityIncident, setSelectedSecurityIncident] = useState<SecurityIncident | null>(null);
 
   useEffect(() => {
     if (!activeUser && users.length > 0) {
@@ -128,6 +139,7 @@ export default function App() {
   const [ssoConfigs, setSsoConfigs] = useState<SSOConfig[]>([]);
   const [selectedIntegration, setSelectedIntegration] = useState<any | null>(null);
   const [selectedUser, setSelectedUser] = useState<any | null>(null);
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [selectedWorkflow, setSelectedWorkflow] = useState<any | null>(null);
   const [isEditingWorkflow, setIsEditingWorkflow] = useState(false);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
@@ -254,6 +266,8 @@ export default function App() {
   // Settings States
   const [primaryColor, setPrimaryColor] = useState('#002060');
   const [accentColor, setAccentColor] = useState('#e98404');
+  const [logoUrl, setLogoUrl] = useState('https://api.dicebear.com/7.x/shapes/svg?seed=sandeza&backgroundColor=002060');
+  const [isPreviewLogoOpen, setIsPreviewLogoOpen] = useState(false);
   const [mfaEnabled, setMfaEnabled] = useState(true);
   const [ssoEnforced, setSsoEnforced] = useState(false);
   const [ipAllowlist, setIpAllowlist] = useState('192.168.1.0/24, 10.0.0.0/8');
@@ -426,7 +440,7 @@ export default function App() {
       // Rule Engine Simulation: Auto-Assignment based on Priority
       if (newIncident.priority === 'Critical' || newIncident.priority === 'High') {
         newIncident.assignment_group = 'Service Desk';
-        newIncident.assigned_to = 'Admin User';
+        newIncident.assigned_to = activeUser?.name || 'Admin User';
         
         setNotifications(prev => [{
           id: Math.random().toString(36).substr(2, 9),
@@ -545,6 +559,21 @@ export default function App() {
     }
   };
 
+  const handleUpdateGroup = (groupId: string, data: Partial<AssignmentGroup>) => {
+    setGroups(prev => prev.map(g => g.id === groupId ? { ...g, ...data } : g));
+  };
+
+  const handleEditGroupFromSettings = (group: AssignmentGroup) => {
+    setActiveTab('groups');
+    // We need a way to tell GroupManagement to start editing this group
+    // For now, we'll just navigate there, but ideally we'd pass state
+  };
+
+  const handleCreateGroup = (group: Omit<AssignmentGroup, 'id'>) => {
+    const newGroup = { ...group, id: String(Date.now()) };
+    setGroups(prev => [newGroup, ...prev]);
+  };
+
   const handleSaveWorkflow = (workflow: any) => {
     setWorkflows(prev => {
       const exists = prev.find(w => w.id === workflow.id);
@@ -580,6 +609,7 @@ export default function App() {
       return (
         <IncidentForm 
           incident={selectedIncident || undefined}
+          activeUser={activeUser}
           onBack={() => {
             setSelectedIncident(null);
             setIsCreating(false);
@@ -593,6 +623,7 @@ export default function App() {
       return (
         <ProblemForm 
           problem={selectedProblem || undefined}
+          activeUser={activeUser}
           onBack={() => {
             setSelectedProblem(null);
             setIsCreating(false);
@@ -606,6 +637,7 @@ export default function App() {
       return (
         <ChangeForm 
           change={selectedChange || undefined}
+          activeUser={activeUser}
           onBack={() => {
             setSelectedChange(null);
             setIsCreating(false);
@@ -619,6 +651,7 @@ export default function App() {
       return (
         <HRCaseForm 
           hrCase={selectedHRCase || undefined}
+          activeUser={activeUser}
           onBack={() => {
             setSelectedHRCase(null);
             setIsCreating(false);
@@ -659,6 +692,7 @@ export default function App() {
         return (
           <RequestForm 
             catalogItem={selectedCatalogItem || undefined}
+            activeUser={activeUser}
             onBack={() => {
               setSelectedCatalogItem(null);
               setIsCreating(false);
@@ -679,6 +713,7 @@ export default function App() {
         return (
           <RequestForm 
             request={selectedRequest || undefined}
+            activeUser={activeUser}
             onBack={() => {
               setSelectedRequest(null);
               setIsCreating(false);
@@ -734,7 +769,8 @@ export default function App() {
                     { id: 'condition', label: 'Condition', icon: AlertTriangle, color: 'text-orange-500' },
                     { id: 'mail', label: 'Mail', icon: Mail, color: 'text-blue-500' },
                     { id: 'approval', label: 'Approval', icon: CheckCircle, color: 'text-purple-500' },
-                    { id: 'api', label: 'API Call', icon: Globe, color: 'text-indigo-500' }
+                    { id: 'api', label: 'API Call', icon: Globe, color: 'text-indigo-500' },
+                    { id: 'form', label: 'Input Form', icon: ClipboardList, color: 'text-rose-500' }
                   ].map(type => (
                     <button
                       key={type.id}
@@ -1163,6 +1199,56 @@ export default function App() {
                       </div>
                     </div>
                   )}
+                   {selectedNode.type === 'form' && (
+                    <div className="space-y-4 pt-4 border-t border-slate-100">
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Form Name</label>
+                        <input 
+                          type="text" 
+                          placeholder="e.g. Asset Verification Form"
+                          value={selectedNode.config?.formName || ''}
+                          onChange={(e) => {
+                            const newLogic = selectedWorkflow.logic.map((n: any) => 
+                              n.id === selectedNodeId ? { ...n, config: { ...n.config, formName: e.target.value } } : n
+                            );
+                            setSelectedWorkflow({ ...selectedWorkflow, logic: newLogic });
+                          }}
+                          className="w-full p-4 bg-slate-50 border-none rounded-2xl text-sm font-bold text-[#002060] focus:ring-2 focus:ring-[#e98404] transition-all"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Assignee</label>
+                        <select 
+                          value={selectedNode.config?.assignee || ''}
+                          onChange={(e) => {
+                            const newLogic = selectedWorkflow.logic.map((n: any) => 
+                              n.id === selectedNodeId ? { ...n, config: { ...n.config, assignee: e.target.value } } : n
+                            );
+                            setSelectedWorkflow({ ...selectedWorkflow, logic: newLogic });
+                          }}
+                          className="w-full p-4 bg-slate-50 border-none rounded-2xl text-sm font-bold text-[#002060] focus:ring-2 focus:ring-[#e98404] transition-all"
+                        >
+                          <option value="caller">Caller</option>
+                          <option value="assigned_to">Assigned To</option>
+                          <option value="manager">Manager</option>
+                        </select>
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Instructions</label>
+                        <textarea 
+                          placeholder="Please provide additional details..."
+                          value={selectedNode.config?.instructions || ''}
+                          onChange={(e) => {
+                            const newLogic = selectedWorkflow.logic.map((n: any) => 
+                              n.id === selectedNodeId ? { ...n, config: { ...n.config, instructions: e.target.value } } : n
+                            );
+                            setSelectedWorkflow({ ...selectedWorkflow, logic: newLogic });
+                          }}
+                          className="w-full p-4 bg-slate-50 border-none rounded-2xl text-sm font-bold text-[#002060] focus:ring-2 focus:ring-[#e98404] transition-all min-h-[100px]"
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
               </motion.div>
             )}
@@ -1261,7 +1347,12 @@ export default function App() {
               <h1 className="text-3xl font-black text-[#002060]">User Profile: {selectedUser.name}</h1>
             </div>
             <div className="flex items-center gap-3">
-              <button className="btn-secondary px-6 py-3 text-[10px] font-black uppercase tracking-widest">Reset Password</button>
+              <button 
+                onClick={() => setIsResetModalOpen(true)}
+                className="btn-secondary px-6 py-3 text-[10px] font-black uppercase tracking-widest"
+              >
+                Reset Password
+              </button>
               <button className="btn-primary px-6 py-3 text-[10px] font-black uppercase tracking-widest">Edit Profile</button>
             </div>
           </div>
@@ -1316,6 +1407,21 @@ export default function App() {
               </div>
             </div>
           </div>
+
+          <AnimatePresence>
+            {isResetModalOpen && (
+              <ResetPasswordModal 
+                user={selectedUser}
+                onClose={() => setIsResetModalOpen(false)}
+                onReset={(userId, newPassword) => {
+                  handleUpdateUser(userId, { 
+                    password: newPassword,
+                    lastPasswordReset: new Date().toISOString()
+                  });
+                }}
+              />
+            )}
+          </AnimatePresence>
         </div>
       );
     }
@@ -1518,6 +1624,11 @@ export default function App() {
 
     switch (activeTab) {
       case 'portal':
+        const recentRequests = [
+          ...requests.filter(r => r.requested_for === activeUser?.name || r.opened_by === activeUser?.name).map(r => ({ id: r.number, title: r.short_description, status: r.state, date: r.sys_created_on })),
+          ...incidents.filter(i => i.caller === activeUser?.name).map(i => ({ id: i.number, title: i.short_description, status: i.status, date: i.sys_created_on }))
+        ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 3);
+
         return (
           <div className="space-y-12 pb-20 max-w-7xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="relative h-80 rounded-[3rem] overflow-hidden shadow-2xl group">
@@ -1551,7 +1662,7 @@ export default function App() {
               {[
                 { title: 'Report an Issue', desc: 'Something is broken or not working as expected.', icon: AlertTriangle, color: 'rose', action: () => { setActiveTab('incidents'); setIsCreating(true); } },
                 { title: 'Request a Service', desc: 'Order new hardware, software, or access.', icon: ShoppingCart, color: 'emerald', action: () => setActiveTab('catalog') },
-                { title: 'Knowledge Base', desc: 'Find answers and troubleshooting guides.', icon: Globe, color: 'blue', action: () => alert('Knowledge Base coming soon') }
+                { title: 'Knowledge Base', desc: 'Find answers and troubleshooting guides.', icon: Globe, color: 'blue', action: () => setActiveTab('knowledge') }
               ].map((card, i) => (
                 <motion.div
                   key={card.title}
@@ -1577,11 +1688,7 @@ export default function App() {
                   <button onClick={() => setActiveTab('requests')} className="text-xs font-black text-[#e98404] uppercase tracking-widest hover:underline">View All</button>
                 </div>
                 <div className="space-y-4">
-                  {[
-                    { id: 'REQ001245', title: 'MacBook Pro M3 Upgrade', status: 'In Progress', date: '2 hours ago' },
-                    { id: 'INC009821', title: 'VPN Connection Issues', status: 'Resolved', date: 'Yesterday' },
-                    { id: 'REQ001198', title: 'Adobe Creative Cloud Access', status: 'Approved', date: '3 days ago' }
-                  ].map(req => (
+                  {recentRequests.length > 0 ? recentRequests.map(req => (
                     <div key={req.id} className="p-6 bg-white rounded-[2.5rem] shadow-soft border border-slate-100 flex items-center justify-between hover:border-[#e98404] transition-all group">
                       <div className="flex items-center gap-6">
                         <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-400 group-hover:bg-[#002060] group-hover:text-white transition-all">
@@ -1592,19 +1699,23 @@ export default function App() {
                           <div className="flex items-center gap-3 mt-1">
                             <span className="text-[10px] font-black text-[#e98404] uppercase tracking-widest">{req.id}</span>
                             <span className="text-[10px] font-bold text-slate-300">•</span>
-                            <span className="text-[10px] font-bold text-slate-400">{req.date}</span>
+                            <span className="text-[10px] font-bold text-slate-400">{new Date(req.date).toLocaleDateString()}</span>
                           </div>
                         </div>
                       </div>
                       <span className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest ${
-                        req.status === 'Resolved' ? 'bg-emerald-50 text-emerald-600' :
+                        req.status === 'Resolved' || req.status === 'Closed' ? 'bg-emerald-50 text-emerald-600' :
                         req.status === 'In Progress' ? 'bg-blue-50 text-blue-600' :
-                        'bg-orange-50 text-orange-600'
+                        'bg-slate-50 text-slate-400'
                       }`}>
                         {req.status}
                       </span>
                     </div>
-                  ))}
+                  )) : (
+                    <div className="p-10 bg-white rounded-[2.5rem] shadow-soft border border-slate-100 text-center">
+                      <p className="text-xs font-black text-slate-300 uppercase tracking-widest">No recent requests found</p>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1630,6 +1741,8 @@ export default function App() {
             </div>
           </div>
         );
+      case 'knowledge':
+        return <KnowledgeBase />;
       case 'dashboard':
         return <Dashboard incidents={incidents} onAction={handleDashboardAction} />;
       case 'incidents':
@@ -1671,6 +1784,8 @@ export default function App() {
               { header: 'Priority', accessor: 'priority' },
               { header: 'Type', accessor: 'type' },
               { header: 'State', accessor: 'state' },
+              { header: 'Assignment Group', accessor: 'assignment_group' },
+              { header: 'Assigned To', accessor: 'assigned_to' },
             ]}
           />
         );
@@ -1715,6 +1830,8 @@ export default function App() {
               { header: 'Category', accessor: 'category' },
               { header: 'Status', accessor: 'status' },
               { header: 'Priority', accessor: 'priority' },
+              { header: 'Assignment Group', accessor: 'assignment_group' },
+              { header: 'Assigned To', accessor: 'assigned_to' },
             ]}
           />
         );
@@ -1734,6 +1851,8 @@ export default function App() {
               { header: 'Contact', accessor: 'contact' },
               { header: 'Subject', accessor: 'subject' },
               { header: 'Status', accessor: 'status' },
+              { header: 'Assignment Group', accessor: 'assignment_group' },
+              { header: 'Assigned To', accessor: 'assigned_to' },
             ]}
           />
         );
@@ -1744,13 +1863,17 @@ export default function App() {
           <ModuleView<Risk>
             title="Governance, Risk & Compliance"
             description="Risk register and policy management"
-            data={INITIAL_RISKS}
+            data={risks}
+            onAdd={() => setIsCreating(true)}
+            onRowClick={setSelectedRisk}
             columns={[
               { header: 'Name', accessor: 'name', render: (val) => <span className="font-bold text-[#002060]">{val}</span> },
               { header: 'Category', accessor: 'category' },
               { header: 'Impact', accessor: 'impact' },
               { header: 'Likelihood', accessor: 'likelihood' },
               { header: 'Status', accessor: 'status' },
+              { header: 'Assignment Group', accessor: 'assignment_group' },
+              { header: 'Assigned To', accessor: 'assigned_to' },
             ]}
           />
         );
@@ -1759,7 +1882,9 @@ export default function App() {
           <ModuleView<SecurityIncident>
             title="Security Operations"
             description="Incident response and threat intelligence"
-            data={INITIAL_SECURITY_INCIDENTS}
+            data={securityIncidents}
+            onAdd={() => setIsCreating(true)}
+            onRowClick={setSelectedSecurityIncident}
             columns={[
               { header: 'Number', accessor: 'number', render: (val) => <span className="font-bold text-[#002060]">{val}</span> },
               { header: 'Description', accessor: 'short_description' },
@@ -1770,6 +1895,8 @@ export default function App() {
                 }`}>{val}</span>
               )},
               { header: 'State', accessor: 'state' },
+              { header: 'Assignment Group', accessor: 'assignment_group' },
+              { header: 'Assigned To', accessor: 'assigned_to' },
             ]}
           />
         );
@@ -2545,42 +2672,14 @@ export default function App() {
           </div>
         );
       case 'users':
+        return <UserManagement users={users} onUpdateUser={handleUpdateUser} />;
+      case 'groups':
         return (
-          <ModuleView<any>
-            title="Users & Roles"
-            description="Manage platform access, permissions, and organizational hierarchy."
-            data={[
-              { id: '1', name: 'Admin User', email: 'admin@sandeza.io', role: 'Architect', status: 'Active', lastLogin: '2m ago' },
-              { id: '2', name: 'Sarah Jenkins', email: 's.jenkins@sandeza.io', role: 'IT Manager', status: 'Active', lastLogin: '1h ago' },
-              { id: '3', name: 'Michael Chen', email: 'm.chen@sandeza.io', role: 'Security Analyst', status: 'Active', lastLogin: '15m ago' },
-              { id: '4', name: 'Emma Wilson', email: 'e.wilson@sandeza.io', role: 'HR Specialist', status: 'Inactive', lastLogin: '3d ago' },
-              { id: '5', name: 'David Miller', email: 'd.miller@sandeza.io', role: 'Support Lead', status: 'Active', lastLogin: '5m ago' },
-            ]}
-            onAdd={() => setIsCreating(true)}
-            onRowClick={setSelectedUser}
-            columns={[
-              { header: 'Name', accessor: 'name', render: (val) => (
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-[10px] font-black text-[#002060]">
-                    {val.split(' ').map((n: string) => n[0]).join('')}
-                  </div>
-                  <span className="font-bold text-[#002060]">{val}</span>
-                </div>
-              )},
-              { header: 'Email', accessor: 'email' },
-              { header: 'Role', accessor: 'role', render: (val) => (
-                <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-600 text-[10px] font-black uppercase tracking-widest">
-                  {val}
-                </span>
-              )},
-              { header: 'Status', accessor: 'status', render: (val) => (
-                <div className="flex items-center gap-2">
-                  <div className={`w-1.5 h-1.5 rounded-full ${val === 'Active' ? 'bg-emerald-500' : 'bg-slate-300'}`} />
-                  <span>{val}</span>
-                </div>
-              )},
-              { header: 'Last Login', accessor: 'lastLogin' },
-            ]}
+          <GroupManagement 
+            users={users} 
+            groups={groups} 
+            onUpdateGroup={handleUpdateGroup}
+            onCreateGroup={handleCreateGroup}
           />
         );
       case 'settings':
@@ -2666,74 +2765,6 @@ export default function App() {
                               <option>EST (Eastern Standard Time)</option>
                               <option>PST (Pacific Standard Time)</option>
                             </select>
-                          </div>
-                        </div>
-
-                        <div className="space-y-6 pt-8 border-t border-slate-50">
-                          <div className="flex items-center justify-between">
-                            <h4 className="text-sm font-black text-[#002060] uppercase tracking-widest">Assignment Groups</h4>
-                            <button 
-                              onClick={() => {
-                                const name = prompt('Enter new assignment group name:');
-                                if (name && !assignmentGroups.includes(name)) {
-                                  setAssignmentGroups([...assignmentGroups, name]);
-                                }
-                              }}
-                              className="text-[10px] font-black text-[#e98404] uppercase tracking-widest hover:underline"
-                            >
-                              + Add Group
-                            </button>
-                          </div>
-                          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                            {assignmentGroups.map(group => (
-                              <div key={group} className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between group">
-                                <span className="text-xs font-bold text-[#002060]">{group}</span>
-                                <button 
-                                  onClick={() => setAssignmentGroups(assignmentGroups.filter(g => g !== group))}
-                                  className="text-slate-300 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-all"
-                                >
-                                  <X size={14} />
-                                </button>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className="space-y-6 pt-8 border-t border-slate-50">
-                          <div className="flex items-center justify-between">
-                            <h4 className="text-sm font-black text-[#002060] uppercase tracking-widest">Distribution Lists (DLs)</h4>
-                            <button 
-                              onClick={() => {
-                                const name = prompt('Enter new DL email address:');
-                                if (name && !distributionLists.find(dl => dl.name === name)) {
-                                  setDistributionLists([...distributionLists, { name, members: 1 }]);
-                                }
-                              }}
-                              className="text-[10px] font-black text-[#e98404] uppercase tracking-widest hover:underline"
-                            >
-                              + Create DL
-                            </button>
-                          </div>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {distributionLists.map(dl => (
-                              <div key={dl.name} className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between group">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center text-slate-400 shadow-sm">
-                                    <Mail size={14} />
-                                  </div>
-                                  <div>
-                                    <p className="text-xs font-bold text-[#002060]">{dl.name}</p>
-                                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{dl.members} Members</p>
-                                  </div>
-                                </div>
-                                <button 
-                                  onClick={() => setDistributionLists(distributionLists.filter(d => d.name !== dl.name))}
-                                  className="text-slate-300 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-all"
-                                >
-                                  <X size={14} />
-                                </button>
-                              </div>
-                            ))}
                           </div>
                         </div>
 
@@ -3054,7 +3085,12 @@ export default function App() {
                           <div className="space-y-4">
                             <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Primary Brand Color</label>
                             <div className="flex items-center gap-4 p-2 bg-slate-50 rounded-2xl border border-slate-100">
-                              <div className="w-12 h-12 rounded-xl shadow-lg border-2 border-white" style={{ backgroundColor: primaryColor }} />
+                              <input 
+                                type="color" 
+                                value={primaryColor}
+                                onChange={(e) => setPrimaryColor(e.target.value)}
+                                className="w-12 h-12 rounded-xl border-none cursor-pointer bg-transparent"
+                              />
                               <input 
                                 type="text" 
                                 value={primaryColor} 
@@ -3066,7 +3102,12 @@ export default function App() {
                           <div className="space-y-4">
                             <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Accent Color</label>
                             <div className="flex items-center gap-4 p-2 bg-slate-50 rounded-2xl border border-slate-100">
-                              <div className="w-12 h-12 rounded-xl shadow-lg border-2 border-white" style={{ backgroundColor: accentColor }} />
+                              <input 
+                                type="color" 
+                                value={accentColor}
+                                onChange={(e) => setAccentColor(e.target.value)}
+                                className="w-12 h-12 rounded-xl border-none cursor-pointer bg-transparent"
+                              />
                               <input 
                                 type="text" 
                                 value={accentColor} 
@@ -3079,9 +3120,27 @@ export default function App() {
                         <div className="p-10 bg-slate-50 rounded-[3rem] border border-slate-100">
                           <h4 className="text-sm font-black text-[#002060] uppercase tracking-widest mb-8">Logo Configuration</h4>
                           <div className="flex flex-col md:flex-row items-center gap-10">
-                            <div className="w-40 h-40 bg-white rounded-[2.5rem] border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-300 hover:border-[#e98404] hover:text-[#e98404] transition-all cursor-pointer group">
-                              <Plus size={32} className="group-hover:scale-110 transition-transform" />
-                              <span className="text-[10px] font-black uppercase mt-3 tracking-widest">Upload Logo</span>
+                            <div className="w-40 h-40 bg-white rounded-[2.5rem] border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-300 hover:border-[#e98404] hover:text-[#e98404] transition-all cursor-pointer group relative overflow-hidden">
+                              {logoUrl ? (
+                                <img src={logoUrl} alt="Logo" className="w-full h-full object-contain p-4" referrerPolicy="no-referrer" />
+                              ) : (
+                                <>
+                                  <Plus size={32} className="group-hover:scale-110 transition-transform" />
+                                  <span className="text-[10px] font-black uppercase mt-3 tracking-widest">Upload Logo</span>
+                                </>
+                              )}
+                              <input 
+                                type="file" 
+                                className="absolute inset-0 opacity-0 cursor-pointer" 
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) {
+                                    const reader = new FileReader();
+                                    reader.onloadend = () => setLogoUrl(reader.result as string);
+                                    reader.readAsDataURL(file);
+                                  }
+                                }}
+                              />
                             </div>
                             <div className="space-y-4 flex-1">
                               <div>
@@ -3089,8 +3148,22 @@ export default function App() {
                                 <p className="text-xs font-bold text-slate-400">Recommended size: 512x512px. SVG or PNG preferred.</p>
                               </div>
                               <div className="flex gap-3">
-                                <button className="px-6 py-3 bg-white border border-slate-200 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 transition-all">Preview on Portal</button>
-                                <button className="px-6 py-3 bg-white border border-slate-200 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 transition-all">Reset to Default</button>
+                                <button 
+                                  onClick={() => setIsPreviewLogoOpen(true)}
+                                  className="px-6 py-3 bg-white border border-slate-200 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 transition-all"
+                                >
+                                  Preview on Portal
+                                </button>
+                                <button 
+                                  onClick={() => {
+                                    setPrimaryColor('#002060');
+                                    setAccentColor('#e98404');
+                                    setLogoUrl('https://api.dicebear.com/7.x/shapes/svg?seed=sandeza&backgroundColor=002060');
+                                  }}
+                                  className="px-6 py-3 bg-white border border-slate-200 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 transition-all"
+                                >
+                                  Reset to Default
+                                </button>
                               </div>
                             </div>
                           </div>
@@ -3182,6 +3255,7 @@ export default function App() {
     return (
       <Login 
         ssoConfigs={ssoConfigs}
+        users={users}
         onLogin={(user) => {
           setActiveUser(user);
           setIsAuthenticated(true);
@@ -3512,6 +3586,46 @@ export default function App() {
             </div>
           </motion.div>
         )}
+        {activeTab === 'grc' && isCreating && (
+          <RiskForm 
+            onClose={() => setIsCreating(false)}
+            onSave={(data) => {
+              const newRisk = { ...data, id: String(Date.now()) } as Risk;
+              setRisks([newRisk, ...risks]);
+              setIsCreating(false);
+            }}
+          />
+        )}
+        {activeTab === 'grc' && selectedRisk && (
+          <RiskForm 
+            risk={selectedRisk}
+            onClose={() => setSelectedRisk(null)}
+            onSave={(data) => {
+              setRisks(risks.map(r => r.id === selectedRisk.id ? { ...r, ...data } : r));
+              setSelectedRisk(null);
+            }}
+          />
+        )}
+        {activeTab === 'secops' && isCreating && (
+          <SecurityIncidentForm 
+            onClose={() => setIsCreating(false)}
+            onSave={(data) => {
+              const newIncident = { ...data, id: String(Date.now()) } as SecurityIncident;
+              setSecurityIncidents([newIncident, ...securityIncidents]);
+              setIsCreating(false);
+            }}
+          />
+        )}
+        {activeTab === 'secops' && selectedSecurityIncident && (
+          <SecurityIncidentForm 
+            incident={selectedSecurityIncident}
+            onClose={() => setSelectedSecurityIncident(null)}
+            onSave={(data) => {
+              setSecurityIncidents(securityIncidents.map(i => i.id === selectedSecurityIncident.id ? { ...i, ...data } : i));
+              setSelectedSecurityIncident(null);
+            }}
+          />
+        )}
       </AnimatePresence>
 
       <div className="fixed top-24 right-10 z-[90] flex flex-col gap-4 pointer-events-none">
@@ -3547,6 +3661,58 @@ export default function App() {
           ))}
         </AnimatePresence>
       </div>
+      {/* Logo Preview Modal */}
+      <AnimatePresence>
+        {isPreviewLogoOpen && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsPreviewLogoOpen(false)}
+              className="absolute inset-0 bg-[#002060]/40 backdrop-blur-md"
+            />
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="w-full max-w-2xl bg-white rounded-[40px] shadow-strong overflow-hidden relative z-10 border border-white/20"
+            >
+              <div className="p-10 space-y-8">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-2xl font-black text-[#002060] uppercase tracking-widest">Portal Preview</h2>
+                  <button onClick={() => setIsPreviewLogoOpen(false)} className="p-3 text-slate-300 hover:text-slate-600 hover:bg-slate-50 rounded-2xl transition-all">
+                    <X size={24} />
+                  </button>
+                </div>
+                
+                <div className="space-y-6">
+                  <div className="p-8 bg-slate-50 rounded-3xl border border-slate-100 flex items-center justify-center min-h-[300px]">
+                    <div className="text-center space-y-6">
+                      <img src={logoUrl} alt="Portal Logo" className="h-24 mx-auto object-contain" referrerPolicy="no-referrer" />
+                      <div className="space-y-2">
+                        <h3 className="text-2xl font-black text-[#002060]">Enterprise Portal</h3>
+                        <p className="text-slate-400 font-bold">Your custom branding applied successfully.</p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="p-6 rounded-2xl border-2 border-dashed border-slate-100 flex items-center justify-center gap-3">
+                      <div className="w-4 h-4 rounded-full" style={{ backgroundColor: primaryColor }} />
+                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Primary: {primaryColor}</span>
+                    </div>
+                    <div className="p-6 rounded-2xl border-2 border-dashed border-slate-100 flex items-center justify-center gap-3">
+                      <div className="w-4 h-4 rounded-full" style={{ backgroundColor: accentColor }} />
+                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Accent: {accentColor}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

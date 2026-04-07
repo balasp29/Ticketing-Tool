@@ -12,16 +12,18 @@ import {
   Activity
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { ServiceRequest, CatalogItem, Priority } from '../types';
+import { ServiceRequest, CatalogItem, Priority, User as UserType } from '../types';
+import { ASSIGNMENT_GROUPS } from '../constants';
 
 interface RequestFormProps {
   request?: ServiceRequest;
   catalogItem?: CatalogItem;
+  activeUser?: UserType | null;
   onBack: () => void;
   onSave: (request: Partial<ServiceRequest>) => void;
 }
 
-export const RequestForm: React.FC<RequestFormProps> = ({ request, catalogItem, onBack, onSave }) => {
+export const RequestForm: React.FC<RequestFormProps> = ({ request, catalogItem, activeUser, onBack, onSave }) => {
   const [activeFormTab, setActiveFormTab] = useState<'details' | 'automation'>('details');
   const [formData, setFormData] = useState<Partial<ServiceRequest>>(
     request || {
@@ -30,8 +32,8 @@ export const RequestForm: React.FC<RequestFormProps> = ({ request, catalogItem, 
       description: '',
       priority: 'Medium',
       state: 'Draft',
-      requested_for: 'Admin User',
-      opened_by: 'Admin User',
+      requested_for: activeUser?.name || 'Admin User',
+      opened_by: activeUser?.name || 'Admin User',
       item_id: catalogItem?.id || '',
     }
   );
@@ -197,6 +199,31 @@ export const RequestForm: React.FC<RequestFormProps> = ({ request, catalogItem, 
             <div className="sandeza-card p-10 border-none shadow-strong bg-white/80 backdrop-blur-xl">
               <h3 className="text-lg font-black text-[#002060] mb-8 uppercase tracking-widest">Status & Impact</h3>
               <div className="space-y-6">
+                <div className="space-y-3">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Assignment Group</label>
+                  <select 
+                    value={formData.assignment_group || ''}
+                    onChange={(e) => setFormData({ ...formData, assignment_group: e.target.value })}
+                    className="input-premium appearance-none"
+                  >
+                    <option value="">-- Select Group --</option>
+                    {ASSIGNMENT_GROUPS.map(group => (
+                      <option key={group} value={group}>{group}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-3">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Assigned To</label>
+                  <div className="relative group">
+                    <input 
+                      type="text" 
+                      value={formData.assigned_to || ''}
+                      onChange={(e) => setFormData({ ...formData, assigned_to: e.target.value })}
+                      className="input-premium"
+                    />
+                    <ChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-[#e98404] transition-colors" size={18} />
+                  </div>
+                </div>
                 <div className="space-y-3">
                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Request State</label>
                   <select 

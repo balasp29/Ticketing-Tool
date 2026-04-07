@@ -198,6 +198,18 @@ export const CSMCaseForm: React.FC<CSMCaseFormProps> = ({ csmCase, onBack, onSav
                 </select>
               </div>
               <div className="space-y-3">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Assigned To</label>
+                <div className="relative group">
+                  <input 
+                    type="text" 
+                    value={formData.assigned_to || ''}
+                    onChange={(e) => setFormData({ ...formData, assigned_to: e.target.value })}
+                    className="input-premium"
+                  />
+                  <ChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-[#e98404] transition-colors" size={18} />
+                </div>
+              </div>
+              <div className="space-y-3">
                 <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Lifecycle State</label>
                 <select 
                   value={formData.status}

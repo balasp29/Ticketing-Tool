@@ -14,23 +14,24 @@ import {
   Loader2
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { Problem, Priority } from '../types';
+import { Problem, Priority, User as UserType } from '../types';
 import { ASSIGNMENT_GROUPS } from '../constants';
 
 interface ProblemFormProps {
   problem?: Problem;
+  activeUser?: UserType | null;
   onBack: () => void;
   onSave: (problem: Partial<Problem>) => void;
 }
 
-export const ProblemForm: React.FC<ProblemFormProps> = ({ problem, onBack, onSave }) => {
+export const ProblemForm: React.FC<ProblemFormProps> = ({ problem, activeUser, onBack, onSave }) => {
   const [formData, setFormData] = useState<Partial<Problem>>(
     problem || {
       number: 'PRB000' + Math.floor(Math.random() * 10000),
       short_description: '',
       priority: 'Medium',
       status: 'New',
-      assigned_to: 'Admin User',
+      assigned_to: activeUser?.name || 'Admin User',
       sys_created_on: new Date().toISOString(),
     }
   );

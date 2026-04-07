@@ -13,9 +13,12 @@ import {
   Tag,
   Monitor,
   CheckCircle2,
-  Loader2
+  Loader2,
+  ChevronDown,
+  User
 } from 'lucide-react';
 import { CI } from '../types';
+import { ASSIGNMENT_GROUPS } from '../constants';
 
 interface CIFormProps {
   ci?: CI;
@@ -250,6 +253,31 @@ export const CIForm: React.FC<CIFormProps> = ({ ci, onBack, onSave }) => {
               Lifecycle
             </h3>
             <div className="space-y-6">
+              <div className="space-y-3">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Assignment Group</label>
+                <select 
+                  value={formData.assignment_group || ''}
+                  onChange={(e) => setFormData({ ...formData, assignment_group: e.target.value })}
+                  className="input-premium appearance-none"
+                >
+                  <option value="">-- Select Group --</option>
+                  {ASSIGNMENT_GROUPS.map(group => (
+                    <option key={group} value={group}>{group}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-3">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Assigned To</label>
+                <div className="relative group">
+                  <input 
+                    type="text" 
+                    value={formData.assigned_to || ''}
+                    onChange={(e) => setFormData({ ...formData, assigned_to: e.target.value })}
+                    className="input-premium"
+                  />
+                  <ChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-[#e98404] transition-colors" size={18} />
+                </div>
+              </div>
               <div className="space-y-3">
                 <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Operational Status</label>
                 <select 

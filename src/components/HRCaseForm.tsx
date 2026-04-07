@@ -12,23 +12,24 @@ import {
   Loader2,
   Shield
 } from 'lucide-react';
-import { HRCase, Priority } from '../types';
+import { HRCase, Priority, User as UserType } from '../types';
 import { ASSIGNMENT_GROUPS } from '../constants';
 
 interface HRCaseFormProps {
   hrCase?: HRCase;
+  activeUser?: UserType | null;
   onBack: () => void;
   onSave: (hrCase: Partial<HRCase>) => void;
 }
 
 import { motion } from 'motion/react';
 
-export const HRCaseForm: React.FC<HRCaseFormProps> = ({ hrCase, onBack, onSave }) => {
+export const HRCaseForm: React.FC<HRCaseFormProps> = ({ hrCase, activeUser, onBack, onSave }) => {
   const [formData, setFormData] = useState<Partial<HRCase>>(
     hrCase || {
       number: 'HRC000' + Math.floor(Math.random() * 10000),
       subject: '',
-      employee: 'Admin User',
+      employee: activeUser?.name || 'Admin User',
       category: 'Payroll',
       status: 'Draft',
       priority: 'Medium',
@@ -197,6 +198,18 @@ export const HRCaseForm: React.FC<HRCaseFormProps> = ({ hrCase, onBack, onSave }
                     <option key={group} value={group}>{group}</option>
                   ))}
                 </select>
+              </div>
+              <div className="space-y-3">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Assigned To</label>
+                <div className="relative group">
+                  <input 
+                    type="text" 
+                    value={formData.assigned_to || ''}
+                    onChange={(e) => setFormData({ ...formData, assigned_to: e.target.value })}
+                    className="input-premium"
+                  />
+                  <ChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-[#e98404] transition-colors" size={18} />
+                </div>
               </div>
               <div className="space-y-3">
                 <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Service Category</label>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Filter, Plus, Download, ChevronLeft, ChevronRight, Box, LayoutGrid, List as ListIcon, Columns } from 'lucide-react';
+import { Search, Filter, Plus, Download, ChevronLeft, ChevronRight, Box, LayoutGrid, List as ListIcon, Columns, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface Column<T> {
@@ -29,11 +29,24 @@ export function ModuleView<T extends { id: string }>({
 }: ModuleViewProps<T>) {
   const [searchTerm, setSearchTerm] = useState('');
   const [viewType, setViewType] = useState<ViewType>('list');
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [activeFilters, setActiveFilters] = useState<Record<string, string>>({});
 
-  const filteredData = data.filter(item => 
-    Object.values(item as any).some(val => 
+  const filteredData = data.filter(item => {
+    const matchesSearch = Object.values(item as any).some(val => 
       String(val).toLowerCase().includes(searchTerm.toLowerCase())
-    )
+    );
+
+    const matchesFilters = Object.entries(activeFilters).every(([key, value]) => {
+      if (value === 'All') return true;
+      return String((item as any)[key]) === value;
+    });
+
+    return matchesSearch && matchesFilters;
+  });
+
+  const filterableColumns = columns.filter(col => 
+    ['priority', 'status', 'category', 'state', 'urgency', 'impact', 'likelihood', 'risk_level'].includes(String(col.accessor).toLowerCase())
   );
 
   const renderListView = () => (
@@ -112,7 +125,9 @@ export function ModuleView<T extends { id: string }>({
 
   const renderBoardView = () => {
     // Group by status if available, otherwise just show one column
-    const statusField = columns.find(c => c.header.toLowerCase() === 'status')?.accessor;
+    const statusField = columns.find(c => 
+      ['status', 'state', 'stage', 'phase', 'category'].includes(c.header.toLowerCase())
+    )?.accessor;
     const statuses = statusField ? Array.from(new Set(data.map(item => String(item[statusField])))) : ['All Records'];
     
     return (
@@ -207,8 +222,13 @@ export function ModuleView<T extends { id: string }>({
             />
           </div>
           <div className="flex items-center gap-4 relative z-10">
-            <button className="flex items-center gap-3 px-8 py-4.5 bg-white border border-slate-100 rounded-3xl text-[10px] font-black text-slate-500 uppercase tracking-widest hover:bg-slate-50 hover:border-slate-200 transition-all shadow-soft group/btn">
-              <Filter size={18} className="group-hover/btn:rotate-180 transition-transform" />
+            <button 
+              onClick={() => setIsFilterOpen(!isFilterOpen)}
+              className={`flex items-center gap-3 px-8 py-4.5 border rounded-3xl text-[10px] font-black uppercase tracking-widest transition-all shadow-soft group/btn ${
+                isFilterOpen ? 'bg-[#002060] text-white border-[#002060]' : 'bg-white border-slate-100 text-slate-500 hover:bg-slate-50 hover:border-slate-200'
+              }`}
+            >
+              <Filter size={18} className={isFilterOpen ? '' : 'group-hover/btn:rotate-180 transition-transform'} />
               Advanced Filters
             </button>
             <div className="h-10 w-px bg-slate-100 mx-2" />
@@ -229,6 +249,53 @@ export function ModuleView<T extends { id: string }>({
             </div>
           </div>
         </div>
+
+        <AnimatePresence>
+          {isFilterOpen && (
+            <motion.div 
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              className="overflow-hidden border-b border-slate-100 bg-slate-50/30"
+            >
+              <div className="p-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {filterableColumns.map(col => {
+                  const options = ['All', ...Array.from(new Set(data.map(item => String(item[col.accessor]))))];
+                  return (
+                    <div key={String(col.accessor)} className="space-y-3">
+                      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{col.header}</label>
+                      <div className="flex flex-wrap gap-2">
+                        {options.map(opt => (
+                          <button
+                            key={opt}
+                            onClick={() => setActiveFilters(prev => ({ ...prev, [String(col.accessor)]: opt }))}
+                            className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${
+                              (activeFilters[String(col.accessor)] || 'All') === opt ? 'bg-[#002060] text-white' : 'bg-white text-slate-400 hover:bg-slate-100'
+                            }`}
+                          >
+                            {opt}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+                <div className="flex items-end justify-end lg:col-start-3">
+                  <button 
+                    onClick={() => {
+                      setActiveFilters({});
+                      setSearchTerm('');
+                    }}
+                    className="text-[10px] font-black text-rose-500 uppercase tracking-widest hover:underline flex items-center gap-2"
+                  >
+                    <X size={14} />
+                    Reset Filters
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {viewType === 'list' && renderListView()}
         {viewType === 'grid' && renderGridView()}

@@ -28,6 +28,7 @@ import {
   ShoppingCart,
   ClipboardList,
   Globe,
+  BookOpen,
   Plus
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -47,6 +48,7 @@ interface SidebarProps {
 const menuItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, category: 'Core', roles: ['Admin', 'Manager', 'Developer'] },
   { id: 'portal', label: 'User Portal', icon: Globe, category: 'Core', roles: ['Admin', 'ITIL', 'Manager', 'User', 'HR Manager', 'Security Admin', 'Developer', 'Auditor'] },
+  { id: 'knowledge', label: 'Knowledge Base', icon: BookOpen, category: 'Core', roles: ['Admin', 'ITIL', 'Manager', 'User', 'HR Manager', 'Security Admin', 'Developer', 'Auditor'] },
   { id: 'incidents', label: 'ITSM (Incidents)', icon: Ticket, category: 'Service', roles: ['Admin', 'ITIL', 'Manager', 'User'] },
   { id: 'catalog', label: 'Service Catalog', icon: ShoppingCart, category: 'Service', roles: ['Admin', 'ITIL', 'Manager', 'User'] },
   { id: 'requests', label: 'Request Management', icon: ClipboardList, category: 'Service', roles: ['Admin', 'ITIL', 'Manager', 'User'] },
@@ -63,6 +65,7 @@ const menuItems = [
   { id: 'appengine', label: 'App Engine', icon: Cpu, category: 'Platform', roles: ['Admin', 'Developer'] },
   { id: 'workflows', label: 'Workflows', icon: Workflow, category: 'Platform', roles: ['Admin', 'Developer'] },
   { id: 'users', label: 'User Directory', icon: Users, category: 'Platform', roles: ['Admin', 'HR Manager'] },
+  { id: 'groups', label: 'Group Directory', icon: UsersRound, category: 'Platform', roles: ['Admin', 'HR Manager'] },
   { id: 'settings', label: 'Settings', icon: Settings, category: 'Platform', roles: ['Admin', 'Developer'] },
 ];
 

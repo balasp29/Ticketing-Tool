@@ -14,18 +14,19 @@ import {
   Loader2,
   Shield
 } from 'lucide-react';
-import { ChangeRequest, Priority } from '../types';
+import { ChangeRequest, Priority, User as UserType } from '../types';
 import { ASSIGNMENT_GROUPS } from '../constants';
 
 interface ChangeFormProps {
   change?: ChangeRequest;
+  activeUser?: UserType | null;
   onBack: () => void;
   onSave: (change: Partial<ChangeRequest>) => void;
 }
 
 import { motion } from 'motion/react';
 
-export const ChangeForm: React.FC<ChangeFormProps> = ({ change, onBack, onSave }) => {
+export const ChangeForm: React.FC<ChangeFormProps> = ({ change, activeUser, onBack, onSave }) => {
   const [formData, setFormData] = useState<Partial<ChangeRequest>>(
     change || {
       number: 'CHG000' + Math.floor(Math.random() * 10000),
@@ -33,7 +34,7 @@ export const ChangeForm: React.FC<ChangeFormProps> = ({ change, onBack, onSave }
       priority: 'Medium',
       type: 'Normal',
       state: 'New',
-      assigned_to: 'Admin User',
+      assigned_to: activeUser?.name || 'Admin User',
       sys_created_on: new Date().toISOString(),
     }
   );
